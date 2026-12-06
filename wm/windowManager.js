@@ -64,6 +64,7 @@ export default class WindowManagerOverride {
         this._popupKeybindingActions = {};
         this._popups = new Map();
         this._scrollTimeoutId = 0;
+        this._sizeIdleId = 0;
     }
 
     enable() {
@@ -107,6 +108,10 @@ export default class WindowManagerOverride {
         const wm = Main.wm;
 
         this._destroyPopups();
+        if (this._sizeIdleId) {
+            GLib.source_remove(this._sizeIdleId);
+            this._sizeIdleId = 0;
+        }
         wm.removeKeybinding('workspace-overview-toggle');
         this._settings.disconnectObject(this);
 
@@ -134,11 +139,20 @@ export default class WindowManagerOverride {
         global.workspace_manager.notify('n-workspaces');
     }
 
-    // The settings are the size of the grid of the current workstation.
+    // The settings are the size of the grid of the current workstation. Rows
+    // and columns are two settings, which also change together (when the
+    // workstation is switched), so wait until both have their value.
     _onSizeChanged() {
-        workstations.setSize(
-            this._settings.get_int('num-rows'),
-            this._settings.get_int('num-columns'));
+        if (this._sizeIdleId)
+            return;
+
+        this._sizeIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._sizeIdleId = 0;
+            workstations.setSize(
+                this._settings.get_int('num-rows'),
+                this._settings.get_int('num-columns'));
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _overrideKeybindingHandlers() {

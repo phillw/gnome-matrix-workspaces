@@ -4,22 +4,23 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {Injector} from '../lib/injector.js';
+import {options} from '../lib/options.js';
 import {gridState} from './gridState.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 import {FitMode} from 'resource:///org/gnome/shell/ui/workspacesView.js';
 
 // The thumbnails are drawn on top of the workspace that peeks in from above.
-// Fade them unless the pointer is on them.
-const THUMBNAILS_OPACITY = 0.5;
+// They are faded unless the pointer is on them (see thumbnailsOpacity of the
+// options).
 
 // The pointer and the Shift key are polled while the overview is open. Events
 // are not enough: while something is dragged they go to the drag only, and
 // that is when the grid is needed most.
 const POLL_INTERVAL = 40;
-// How long Shift has to be held before the grid is shown, so that typing an
-// uppercase letter into the search does not make the overview jump.
-const HOLD_TIME = 200;
+// Shift has to be held for a moment before the grid is shown (see
+// shiftGridDelay of the options), so that typing an uppercase letter into the
+// search does not make the overview jump.
 const ANIMATION_TIME = 250;
 
 // The workspaces around the current one are only shown while the overview is
@@ -130,7 +131,7 @@ export default class ShiftGrid {
             const grid = gridState.active ? fitModeAdjustment.value : 0;
 
             if (params[0] !== 0) {
-                const factor = lerp(THUMBNAILS_OPACITY, 1, hover) * (1 - grid);
+                const factor = lerp(options.thumbnailsOpacity, 1, hover) * (1 - grid);
                 // Not 0, which would hide the thumbnails and change the layout.
                 params[0] = Math.max(1, Math.round(params[0] * factor));
             }
@@ -147,6 +148,11 @@ export default class ShiftGrid {
             if (gridState.active &&
                 controls._stateAdjustment.value !== ControlsState.WINDOW_PICKER)
                 this._reset();
+        }, this);
+
+        options.connectObject('changed', () => {
+            controls._updateThumbnailsBox();
+            this._syncPeek();
         }, this);
 
         Main.overview.connectObject(
@@ -184,6 +190,7 @@ export default class ShiftGrid {
         controls._workspacesDisplay.fitModeAdjustment.disconnectObject(this);
         controls._stateAdjustment.disconnectObject(this);
         Main.overview.disconnectObject(this);
+        options.disconnectObject(this);
         this._setWorkspacesOnTop(true);
         controls._updateThumbnailsBox();
         this._controls = null;
@@ -338,7 +345,8 @@ export default class ShiftGrid {
 
         const shiftHeld = (modifiers & Clutter.ModifierType.SHIFT_MASK) !== 0;
         const otherHeld = (modifiers & OTHER_MODIFIERS) !== 0;
-        const possible = picker && controls._searchEntry.get_text() === '';
+        const possible = options.enableShiftGrid && picker &&
+            controls._searchEntry.get_text() === '';
 
         // Other modifiers do not open the grid (they belong to a shortcut
         // then), but they do not close it either: the shortcuts that switch
@@ -349,7 +357,7 @@ export default class ShiftGrid {
                 this._hide();
         } else {
             this._heldTime += POLL_INTERVAL;
-            if (!this._shown && this._heldTime >= HOLD_TIME)
+            if (!this._shown && this._heldTime >= options.shiftGridDelay)
                 this._show();
         }
 

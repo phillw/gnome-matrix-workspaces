@@ -7,6 +7,7 @@ import * as ShellWorkspacesView from 'resource:///org/gnome/shell/ui/workspacesV
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 import {Injector} from '../lib/injector.js';
+import {options} from '../lib/options.js';
 import {isWorkspaceEmpty, workstations} from '../lib/workstations.js';
 import {GridButtons} from './gridButtons.js';
 import {
@@ -19,13 +20,10 @@ const {FitMode} = ShellWorkspacesView;
 // Same value as in workspacesView.js of GNOME Shell (not exported there).
 const WORKSPACE_INACTIVE_SCALE = 0.94;
 
-// Opacity of the workspaces around the current one. They peek in on all four
-// sides for orientation but should not distract from the current workspace or
-// from the controls of the overview they are drawn behind.
-const WORKSPACE_INACTIVE_OPACITY = 0.5;
-// They are also blurred, so they read as a backdrop and their windows do not
-// clutter the overview. Set to 0 to disable the blur.
-const WORKSPACE_INACTIVE_BLUR = 30;
+// The workspaces around the current one peek in on all four sides for
+// orientation, but should not distract from the current workspace or from the
+// controls of the overview they are drawn behind. So they are faded and
+// blurred (see neighborOpacity and neighborBlur of the options).
 const BLUR_EFFECT_NAME = 'wsmatrix-blur';
 
 // Frame around the current workspace in the grid that is shown while Shift is
@@ -374,7 +372,7 @@ export default class WorkspacesView {
             getGridPosition(view._scrollAdjustment.value, columns);
         const fitMode = view._fitModeAdjustment.value;
         const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
-        const inactiveOpacity = WORKSPACE_INACTIVE_OPACITY * gridState.peek;
+        const inactiveOpacity = options.neighborOpacity * gridState.peek;
 
         view._workspaces.forEach((workspace, index) => {
             // GNOME Shell shows the windows at their real positions in fit
@@ -395,7 +393,7 @@ export default class WorkspacesView {
             // workspace is equally relevant.
             const opacity = lerp(inactiveOpacity, 1, progress);
             workspace.opacity = Math.round(255 * lerp(opacity, 1, fitMode));
-            _setBlur(workspace, WORKSPACE_INACTIVE_BLUR * scaleFactor *
+            _setBlur(workspace, options.neighborBlur * scaleFactor *
                 (1 - progress) * (1 - fitMode));
         });
 

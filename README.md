@@ -17,6 +17,8 @@ if that happens.
 |---|---|
 | `extension.js` | Switches the three parts below on and off |
 | `lib/workstations.js` | Which workspaces belong to which workstation; the only owner of the grid |
+| `lib/options.js` | The look and feel settings as plain values |
+| `prefs.js` | The settings window (Extensions app, or `gnome-extensions prefs wsmatrix@martin.zurowietz.de`) |
 | `lib/injector.js` | The one way the extension changes methods of GNOME Shell |
 | `lib/thumbnail.js` | A workspace thumbnail with wallpaper (mini matrix and popup) |
 | `wm/` | Outside the overview: shortcuts, scroll wheel, switch animation, popup |

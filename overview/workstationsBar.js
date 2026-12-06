@@ -3,6 +3,7 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {gridState} from './gridState.js';
 import {syncGridButtons} from './gridButtons.js';
+import {options} from '../lib/options.js';
 import {workstations} from '../lib/workstations.js';
 import {compactDragAreas} from './windowPlacement.js';
 import {WorkstationMap} from './workstationMap.js';
@@ -64,6 +65,12 @@ export default class WorkstationsBar {
         this._bar.connect('notify::width', () => this._updatePosition());
 
         workstations.connectObject('changed', () => this._queueUpdate(), this);
+        options.connectObject('changed', (_options, name) => {
+            if (name === 'showWorkstationsBar') {
+                this._updateOpacity();
+                this._updatePosition();
+            }
+        }, this);
         controls._stateAdjustment.connectObject('notify::value',
             () => this._updateOpacity(), this);
         Main.layoutManager.connectObject('monitors-changed',
@@ -94,6 +101,7 @@ export default class WorkstationsBar {
         this._dropCell = null;
         this._maps = [];
         workstations.disconnectObject(this);
+        options.disconnectObject(this);
         this._controls._stateAdjustment.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         Main.overview.disconnectObject(this);
@@ -110,7 +118,7 @@ export default class WorkstationsBar {
         const opacity = 1 - Math.clamp(Math.abs(state - ControlsState.WINDOW_PICKER), 0, 1);
         this._bar.opacity = Math.round(255 * opacity);
         this._bar.reactive = opacity > 0.5;
-        this._bar.visible = opacity > 0;
+        this._bar.visible = opacity > 0 && options.showWorkstationsBar;
     }
 
     _updatePosition() {
@@ -124,7 +132,7 @@ export default class WorkstationsBar {
         this._bar.set_position(workArea.x,
             Math.round(workArea.y + (workArea.height - height) / 2));
 
-        const inset = width + BAR_MARGIN;
+        const inset = options.showWorkstationsBar ? width + BAR_MARGIN : 0;
         if (gridState.leftInset !== inset) {
             gridState.leftInset = inset;
             this._controls._workspacesDisplay.queue_relayout();

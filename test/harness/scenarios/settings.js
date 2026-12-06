@@ -1,0 +1,113 @@
+// The settings window opens, and the settings it changes take effect.
+import Gio from 'gi://Gio';
+
+export default async function (t) {
+    const {Main, workstations, check, sleep, log} = t;
+    const {options} = await import(`file://${t.dir}/lib/options.js`);
+    const settings = t.settings();
+    const controls = t.controls;
+    const pager = () => Main.panel.statusArea.activities.get_first_child()
+        ?.style_class === 'wsmatrix-pager';
+    const bar = () => Main.layoutManager.overviewGroup.get_children()
+        .find(a => a.style_class === 'wsmatrix-workstations');
+
+    // --- the window
+    Gio.Subprocess.new(['gnome-extensions', 'prefs', 'wsmatrix@martin.zurowietz.de'],
+        Gio.SubprocessFlags.NONE);
+    let window = null;
+    for (let k = 0; k < 40 && !window; k++) {
+        await sleep(250);
+        window = global.get_window_actors().map(a => a.meta_window)
+            .find(w => w.get_wm_class()?.includes('Extensions'));
+    }
+    check('the settings window opens', !!window);
+    await sleep(1500);
+    log(`window: "${window?.get_title()}" ${window?.get_frame_rect().width}x${window?.get_frame_rect().height}`);
+    await t.shot('prefs-grid');
+    // The other pages, by their tabs at the top of the window.
+    if (window) {
+        const rect = window.get_frame_rect();
+        const tabs = ['workstations', 'overview', 'popup'];
+        for (let k = 0; k < tabs.length; k++) {
+            await t.click(rect.x + rect.width / 2 + (k - 0.5) * 130, rect.y + 24);
+            await sleep(900);
+            await t.shot(`prefs-${tabs[k]}`);
+        }
+        window.delete(global.get_current_time());
+        await sleep(500);
+    }
+
+    // --- what the settings do
+    check('pager is shown by default', pager(), true);
+    settings.set_boolean('show-panel-pager', false); await sleep(300);
+    check('pager can be switched off', pager(), false);
+    settings.set_boolean('show-panel-pager', true); await sleep(300);
+    check('and on again', pager(), true);
+
+    Main.overview.show(); await sleep(1500);
+    check('bar is shown by default', bar().visible, true);
+    settings.set_boolean('show-workstations-bar', false); await sleep(300);
+    check('bar can be switched off', bar().visible, false);
+    settings.set_boolean('show-workstations-bar', true); await sleep(300);
+    check('and on again', bar().visible, true);
+
+    const view = controls._workspacesDisplay._workspacesViews[0];
+    const neighbor = () => view._workspaces[1];
+    settings.set_double('neighbor-opacity', 0.2); await sleep(300);
+    check('opacity of the neighbors', [options.neighborOpacity, neighbor().opacity], [0.2, 51]);
+    settings.set_int('neighbor-blur', 0); await sleep(300);
+    check('blur of the neighbors can be switched off',
+        neighbor().get_effect('wsmatrix-blur')?.enabled ?? false, false);
+    t.move(1900, 900); await sleep(500);
+    settings.set_double('thumbnails-opacity', 0.8); await sleep(400);
+    check('opacity of the mini matrix', controls._thumbnailsBox.opacity, 204);
+
+    const {gridState} = await import(`file://${t.dir}/overview/gridState.js`);
+    const {default: Clutter} = await import('gi://Clutter');
+    t.move(1900, 700); await sleep(100);
+    settings.set_boolean('enable-shift-grid', false); await sleep(200);
+    t.key(Clutter.KEY_Shift_L, true); await sleep(700);
+    check('Shift grid can be switched off', gridState.active, false);
+    t.key(Clutter.KEY_Shift_L, false); await sleep(300);
+    settings.set_boolean('enable-shift-grid', true);
+    settings.set_int('shift-grid-delay', 1000); await sleep(200);
+    t.key(Clutter.KEY_Shift_L, true); await sleep(500);
+    check('Shift grid waits for its delay', gridState.active, false);
+    await sleep(900);
+    check('and opens after it', gridState.active, true);
+    t.key(Clutter.KEY_Shift_L, false); await sleep(900);
+
+    // --- the size of the grid
+    check('the settings show the grid of the current workstation',
+        [settings.get_int('num-rows'), settings.get_int('num-columns')], [2, 3]);
+    settings.set_int('num-columns', 4); await sleep(600);
+    check('a column is added from the settings',
+        [workstations.rows, workstations.columns, t.wm.n_workspaces], [2, 4, 11]);
+    workstations.switchTo(1); await sleep(1200);
+    check('the settings follow to the other workstation',
+        [settings.get_int('num-rows'), settings.get_int('num-columns'),
+            workstations.rows, workstations.columns], [1, 3, 1, 3]);
+    workstations.switchTo(0); await sleep(1200);
+    check('and back', [settings.get_int('num-rows'), settings.get_int('num-columns'),
+        workstations.rows, workstations.columns, t.wm.n_workspaces], [2, 4, 2, 4, 11]);
+    settings.set_int('num-columns', 3); await sleep(600);
+    check('a column is removed from the settings', [workstations.columns, t.wm.n_workspaces], [3, 9]);
+
+    // --- renaming, as the settings window does it
+    settings.set_string('workstations', JSON.stringify([
+        {name: 'Work', rows: 2, columns: 3}, {name: '2', rows: 1, columns: 3}]));
+    await sleep(600);
+    check('workstation is renamed', t.names(), 'Work,2');
+    const name = bar().get_children()[0].get_first_child().get_first_child();
+    check('the bar shows the name', name.label, 'Work');
+    check('the pager shows the name',
+        Main.panel.statusArea.activities.get_first_child().get_last_child().text, 'Work');
+    // A list that does not fit the workstations is ignored.
+    settings.set_string('workstations', JSON.stringify([{name: 'X', rows: 1, columns: 1}]));
+    await sleep(600);
+    check('grids are not changed from the settings',
+        [workstations.count, workstations.rows, workstations.columns, t.names()],
+        [2, 2, 3, 'Work,2']);
+    await t.shot('renamed');
+    Main.overview.hide(); await sleep(800);
+}

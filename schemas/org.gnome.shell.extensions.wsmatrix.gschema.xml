@@ -68,6 +68,38 @@
             <range min="1" max="6"/>
             <summary>Number of rows of a new workstation</summary>
         </key>
+        <key type="b" name="show-panel-pager">
+            <default>true</default>
+            <summary>Show the grid of the current workstation in the top bar instead of the workspace dots</summary>
+        </key>
+        <key type="b" name="show-workstations-bar">
+            <default>true</default>
+            <summary>Show the bar with the workstations and their maps in the overview</summary>
+        </key>
+        <key type="d" name="neighbor-opacity">
+            <default>0.5</default>
+            <range min="0.0" max="1.0"/>
+            <summary>Opacity of the workspaces around the current one in the overview</summary>
+        </key>
+        <key type="i" name="neighbor-blur">
+            <default>30</default>
+            <range min="0" max="100"/>
+            <summary>Blur radius of the workspaces around the current one in the overview (0: no blur)</summary>
+        </key>
+        <key type="d" name="thumbnails-opacity">
+            <default>0.5</default>
+            <range min="0.1" max="1.0"/>
+            <summary>Opacity of the mini matrix in the overview while the pointer is not on it</summary>
+        </key>
+        <key type="b" name="enable-shift-grid">
+            <default>true</default>
+            <summary>Show all workspaces as a large grid while Shift is held in the overview</summary>
+        </key>
+        <key type="i" name="shift-grid-delay">
+            <default>200</default>
+            <range min="0" max="2000"/>
+            <summary>How long Shift has to be held before the large grid is shown (ms)</summary>
+        </key>
         <key type="b" name="enable-reorder">
             <default>true</default>
             <summary>Whether workspaces and workstations can be dragged to another place in the overview</summary>
