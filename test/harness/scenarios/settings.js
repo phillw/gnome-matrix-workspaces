@@ -1,5 +1,6 @@
 // The settings window opens, and the settings it changes take effect.
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 
 export default async function (t) {
     const {Main, workstations, check, sleep, log} = t;
@@ -12,7 +13,7 @@ export default async function (t) {
         .find(a => a.style_class === 'wsmatrix-workstations');
 
     // --- the window
-    Gio.Subprocess.new(['gnome-extensions', 'prefs', 'wsmatrix@martin.zurowietz.de'],
+    Gio.Subprocess.new(['gnome-extensions', 'prefs', GLib.getenv('WSMTEST_UUID')],
         Gio.SubprocessFlags.NONE);
     let window = null;
     for (let k = 0; k < 40 && !window; k++) {

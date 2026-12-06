@@ -1,11 +1,11 @@
 <schemalist gettext-domain="gnome-shell-extensions">
-    <enum id='org.gnome.shell.extensions.wsmatrix.wraparoundMode'>
+    <enum id='org.gnome.shell.extensions.workstation-matrix.wraparoundMode'>
         <value value='0' nick='none'/>
         <value value='1' nick='next-previous'/>
         <value value='2' nick='rows-columns'/>
         <value value='3' nick='next-previous-border'/>
     </enum>
-    <schema id="org.gnome.shell.extensions.wsmatrix-settings" path="/org/gnome/shell/extensions/wsmatrix/">
+    <schema id="org.gnome.shell.extensions.workstation-matrix" path="/org/gnome/shell/extensions/workstation-matrix/">
         <key type="i" name="num-columns">
             <default>2</default>
             <range min="1" max="36"/>
@@ -16,7 +16,7 @@
             <range min="1" max="36"/>
             <summary>Number of rows of workspaces</summary>
         </key>
-        <key name="wraparound-mode" enum="org.gnome.shell.extensions.wsmatrix.wraparoundMode">
+        <key name="wraparound-mode" enum="org.gnome.shell.extensions.workstation-matrix.wraparoundMode">
             <default>'none'</default>
             <summary>Wraparound workspaces while navigating</summary>
         </key>

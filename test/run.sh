@@ -12,7 +12,7 @@ set -u
 HERE=$(dirname "$(readlink -f "$0")")
 SCENARIO=${1:-all}
 SRC=$(readlink -f "${2:-$HERE/..}")
-UUID=wsmatrix@martin.zurowietz.de
+UUID=$(sed -n 's/.*"uuid": *"\([^"]*\)".*/\1/p' "$SRC/metadata.json")
 ROOT=${WSMTEST_DIR:-$(mktemp -d -t wsmtest.XXXXXX)}
 
 run_one() {
@@ -27,13 +27,13 @@ run_one() {
     glib-compile-schemas "$T/data/gnome-shell/extensions/$UUID/schemas"
     cp "$HERE"/harness/*.js "$HERE"/harness/metadata.json "$T/data/gnome-shell/extensions/wsmtest@local/"
     cp "$HERE/harness/scenarios/$name.js" "$T/data/gnome-shell/extensions/wsmtest@local/scenario.js"
-    cp "$HERE/harness/keyfile" "$T/config/glib-2.0/settings/keyfile"
+    sed "s/@UUID@/$UUID/" "$HERE/harness/keyfile" > "$T/config/glib-2.0/settings/keyfile"
     [ -f "$HERE/harness/scenarios/$name.keyfile" ] &&
         cat "$HERE/harness/scenarios/$name.keyfile" >> "$T/config/glib-2.0/settings/keyfile"
 
     (cd "$T" && env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS \
         GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data" \
-        XDG_RUNTIME_DIR="$RUN" WSMTEST_OUT="$T/out.txt" WSMTEST_SHOTS="$T/shots" \
+        XDG_RUNTIME_DIR="$RUN" WSMTEST_UUID="$UUID" WSMTEST_OUT="$T/out.txt" WSMTEST_SHOTS="$T/shots" \
         timeout 300 dbus-run-session -- gnome-shell --headless --no-x11 \
         --wayland-display wsmt --virtual-monitor 3840x1080 \
         --force-animations > "$T/shell.log" 2>&1)

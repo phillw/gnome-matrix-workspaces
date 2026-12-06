@@ -1,4 +1,4 @@
-# Workspace Matrix with workstations
+# Workstation Matrix
 
 A GNOME Shell extension (GNOME 51) that arranges the workspaces in a grid,
 and lets you keep several grids ("workstations") side by side, one of which
@@ -35,7 +35,7 @@ overwrite it again.
 | `extension.js` | Switches the three parts below on and off |
 | `lib/workstations.js` | Which workspaces belong to which workstation; the only owner of the grid |
 | `lib/options.js` | The look and feel settings as plain values |
-| `prefs.js` | The settings window (Extensions app, or `gnome-extensions prefs wsmatrix@martin.zurowietz.de`) |
+| `prefs.js` | The settings window (opened from the Extensions app) |
 | `lib/injector.js` | The one way the extension changes methods of GNOME Shell |
 | `lib/thumbnail.js` | A workspace thumbnail with wallpaper (mini matrix) |
 | `wm/` | Outside the overview: shortcuts, scroll wheel, switch animation |

@@ -34,7 +34,7 @@ const WRAPAROUND_MODES = [
 
 /**
  * The settings window, opened from the Extensions app (or with
- * `gnome-extensions prefs wsmatrix@martin.zurowietz.de`). It runs in its own
+ * `gnome-extensions prefs UUID`). It runs in its own
  * process and only talks to the extension through the settings.
  */
 export default class Prefs extends ExtensionPreferences {

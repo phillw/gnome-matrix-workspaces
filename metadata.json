@@ -1,8 +1,8 @@
 {
   "description": "Workspaces as a grid, and several grids (workstations) side by side: with a grid in the top bar, a grid overview, and maps to drag windows and desktops between them. A fork of Workspace Matrix by Martin Zurowietz.",
-  "gettext-domain": "wsmatrix",
-  "name": "Workspace Matrix",
-  "settings-schema": "org.gnome.shell.extensions.wsmatrix-settings",
+  "gettext-domain": "workstation-matrix",
+  "name": "Workstation Matrix",
+  "settings-schema": "org.gnome.shell.extensions.workstation-matrix",
   "shell-version": [
     "51"
   ],

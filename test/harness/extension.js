@@ -9,7 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const OUT = GLib.getenv('WSMTEST_OUT');
 const SHOTS = GLib.getenv('WSMTEST_SHOTS');
-const UUID = 'wsmatrix@martin.zurowietz.de';
+const UUID = GLib.getenv('WSMTEST_UUID');
 const DIR = `${GLib.get_user_data_dir()}/gnome-shell/extensions/${UUID}`;
 
 const lines = [];
@@ -133,7 +133,7 @@ async function createToolkit() {
         settings: () => new Gio.Settings({
             settings_schema: Gio.SettingsSchemaSource.new_from_directory(
                 `${DIR}/schemas`, Gio.SettingsSchemaSource.get_default(), false)
-                .lookup('org.gnome.shell.extensions.wsmatrix-settings', true),
+                .lookup('org.gnome.shell.extensions.workstation-matrix', true),
         }),
         names: () => Array.from({length: workstations.count},
             (_, i) => workstations.getName(i)).join(','),

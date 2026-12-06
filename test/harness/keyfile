@@ -1,10 +1,10 @@
 [org/gnome/shell]
-enabled-extensions=['wsmatrix@martin.zurowietz.de', 'wsmtest@local']
+enabled-extensions=['@UUID@', 'wsmtest@local']
 disable-user-extensions=false
 last-selected-power-profile='performance'
 welcome-dialog-last-shown-version='51.2'
 
-[org/gnome/shell/extensions/wsmatrix]
+[org/gnome/shell/extensions/workstation-matrix]
 num-columns=4
 num-rows=4
 show-overview-grid=true

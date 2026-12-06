@@ -6,7 +6,8 @@ import * as WorkspaceAnimation from 'resource:///org/gnome/shell/ui/workspaceAni
 import * as ShellWorkspacesView from 'resource:///org/gnome/shell/ui/workspacesView.js';
 import * as ShellThumbnail from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
 
-const UUID = 'wsmatrix@martin.zurowietz.de';
+import GLib from 'gi://GLib';
+const UUID = GLib.getenv('WSMTEST_UUID');
 
 export default async function (t) {
     const {Main, workstations, check, sleep, act, active, log} = t;
