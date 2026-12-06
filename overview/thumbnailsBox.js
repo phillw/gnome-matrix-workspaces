@@ -2,19 +2,34 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
-import WorkspaceThumbnail from '../workspacePopup/workspaceThumbnail.js';
-import Override from '../Override.js';
-import {getGridPosition} from './gridState.js';
-import {GridButtons} from './gridButtons.js';
-import {workstations} from '../workstations.js';
-import {getGrabOffset, getThumbnailTarget, placeWindow} from './windowPlacement.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {
-    ThumbnailState,
-    ThumbnailsBox as GThumbnailsBox
-} from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
+import * as ShellThumbnail from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
+import {Injector} from '../lib/injector.js';
+import {workstations} from '../lib/workstations.js';
+import WorkspaceThumbnail from '../lib/thumbnail.js';
+import {GridButtons} from './gridButtons.js';
+import {getGridPosition} from './gridState.js';
+import {getGrabOffset, getThumbnailTarget, placeWindow} from './windowPlacement.js';
 
+const {ThumbnailState} = ShellThumbnail;
+
+const lerp = (from, to, t) => from + (to - from) * t;
+
+// GNOME Shell only compares the horizontal position (its thumbnails are in a
+// single row), so every click and drop would end up in the first row.
+const _getThumbnailIndexAt = function (box, x, y) {
+    return box._thumbnails.findIndex(t =>
+        x >= t.x && x <= t.x + t.width && y >= t.y && y <= t.y + t.height);
+}
+
+const _getThumbnailAt = (box, x, y) =>
+    box._thumbnails[_getThumbnailIndexAt(box, x, y)];
+
+const _getThumbnailAtStagePoint = function (box, stageX, stageY) {
+    const [ok, x, y] = box.transform_stage_point(stageX, stageY);
+    return ok ? _getThumbnailAt(box, x, y) : undefined;
+}
 
 // A thumbnail can be dragged onto another one, which exchanges the places of
 // the two workspaces in the grid. The windows in a thumbnail are dragged on
@@ -28,11 +43,6 @@ const _isOnWindow = function (thumbnail, x, y) {
     }
 
     return false;
-}
-
-const _getThumbnailAtStagePoint = function (box, stageX, stageY) {
-    const [ok, x, y] = box.transform_stage_point(stageX, stageY);
-    return ok ? box._thumbnails[_getThumbnailIndexAt.call(box, x, y)] : undefined;
 }
 
 const _canSwap = (source, target) =>
@@ -90,451 +100,393 @@ const _makeDraggable = function (box, thumbnail) {
     thumbnail.connect('destroy', finish);
 }
 
-const addThumbnails = function (start, count) {
-    let workspaceManager = global.workspace_manager;
-
-    if (!this._wsmatrixGridButtons)
-        this._wsmatrixGridButtons = new GridButtons(this);
-
-    // Only the workspaces of the current workstation.
-    const end = Math.min(start + count, workstations.visibleCount);
-    for (let k = start; k < end; k++) {
-        let metaWorkspace = workspaceManager.get_workspace_by_index(k);
-        let thumbnail = new WorkspaceThumbnail(metaWorkspace, this._monitorIndex);
-        thumbnail.setPorthole(
-            this._porthole.x, this._porthole.y,
-            this._porthole.width, this._porthole.height);
-        // The box is only allocated the height of one row. Without this the
-        // clicks on the other rows go to whatever is behind them.
-        thumbnail.reactive = true;
-        _makeDraggable(this, thumbnail);
-        this._thumbnails.push(thumbnail);
-        this.add_child(thumbnail);
-
-        if (this._shouldShow && start > 0 && this._spliceIndex === -1) {
-            // not the initial fill, and not splicing via DND
-            thumbnail.state = ThumbnailState.NEW;
-            thumbnail.slide_position = 1; // start slid out
-            thumbnail.collapse_fraction = 1; // start fully collapsed
-            this._haveNewThumbnails = true;
-        } else {
-            thumbnail.state = ThumbnailState.NORMAL;
-        }
-
-        this._stateCounts[thumbnail.state]++;
-    }
-
-    this._queueUpdateStates();
-
-    // The thumbnails indicator actually needs to be on top of the thumbnails
-    this.set_child_above_sibling(this._indicator, null);
-    this._wsmatrixGridButtons.actors.forEach(
-        actor => this.set_child_above_sibling(actor, null));
-
-    // Clear the splice index, we got the message
-    this._spliceIndex = -1;
+// Sizes of the border and the padding of an actor: [top, right, bottom, left].
+const _getFrame = function (actor) {
+    const node = actor.get_theme_node();
+    return [St.Side.TOP, St.Side.RIGHT, St.Side.BOTTOM, St.Side.LEFT].map(
+        side => node.get_padding(side) + node.get_border_width(side));
 }
 
-const vfunc_get_preferred_height = function (forWidth) {
-    const workspaceManager = global.workspace_manager;
-    const rows = workspaceManager.layout_rows;
-    const columns = workspaceManager.layout_columns;
-
-    let themeNode = this.get_theme_node();
-
-    forWidth = themeNode.adjust_for_width(forWidth);
-
-    let spacing = themeNode.get_length('spacing');
-    let totalSpacing = (rows - 1) * spacing;
-
-    const avail = forWidth - totalSpacing;
-
-    let scale = (avail / columns) / this._porthole.width;
-    scale = Math.min(scale, this._maxThumbnailScale);
-
-    const height = Math.round(this._porthole.height * scale);
-    return themeNode.adjust_preferred_height(height, height);
-}
-
-const vfunc_get_preferred_width = function (_forHeight) {
-    const workspaceManager = global.workspace_manager;
-    const rows = workspaceManager.layout_rows;
-    const columns = workspaceManager.layout_columns;
-
-    // Note that for getPreferredHeight/Width we cheat a bit and skip propagating
-    // the size request to our children because we know how big they are and know
-    // that the actors aren't depending on the virtual functions being called.
-    let themeNode = this.get_theme_node();
-
-    let spacing = themeNode.get_length('spacing');
-    let totalSpacing = (columns - 1) * spacing;
-
-    const naturalWidth = this._thumbnails.reduce((accumulator, thumbnail, index) => {
-        let workspaceSpacing = 0;
-
-        if (index > 0)
-            workspaceSpacing += spacing / 2;
-        if (index < this._thumbnails.length - 1)
-            workspaceSpacing += spacing / 2;
-
-        const progress = 1 - thumbnail.collapse_fraction;
-        const width = (this._porthole.width * this._maxThumbnailScale + workspaceSpacing) * progress;
-        return accumulator + width;
-    }, 0);
-
-    return themeNode.adjust_preferred_width(totalSpacing, naturalWidth);
-}
-
-const vfunc_allocate = function(box) {
-    this.set_allocation(box);
-
-    const workspaceManager = global.workspace_manager;
-    const rows = workspaceManager.layout_rows;
-    const columns = workspaceManager.layout_columns;
-    const activeIndex = workspaceManager.get_active_workspace_index();
-    const targetRow = Math.floor(activeIndex / columns);
-    const targetColumn = activeIndex % columns;
-
-    let rtl = Clutter.get_default_text_direction() == Clutter.TextDirection.RTL;
-
-    if (this._thumbnails.length === 0) { // not visible
-        this._wsmatrixGridButtons?.actors.forEach(
-            actor => actor.allocate(new Clutter.ActorBox()));
-        return;
+/**
+ * The mini matrix: the thumbnails of the workspaces at the top of the
+ * overview, which GNOME Shell shows in one row, as a grid.
+ *
+ * - Shows the workspaces of the current workstation with their wallpaper.
+ * - A click and a drop go to the thumbnail below the pointer in all rows. A
+ *   window is placed where it is dropped (a thumbnail is a map of the
+ *   desktop), also on its own workspace.
+ * - A thumbnail that is dragged onto another one swaps the two workspaces.
+ * - Has buttons that add or remove a column or a row.
+ *
+ * The box still asks for the height of one row only and is allocated that
+ * (controlsLayout.js makes room for the other rows), which is what the
+ * animations of GNOME Shell expect.
+ */
+export default class ThumbnailsBox {
+    constructor() {
+        this._injector = new Injector();
+        // The buttons that are added to a box of GNOME Shell.
+        this._buttons = new Map();
     }
 
-    let themeNode = this.get_theme_node();
-    box = themeNode.get_content_box(box);
+    enable() {
+        const self = this;
+        const box = ShellThumbnail.ThumbnailsBox?.prototype;
+        const injector = this._injector;
 
-    const portholeWidth = this._porthole.width;
-    const portholeHeight = this._porthole.height;
-    const spacing = themeNode.get_length('spacing');
+        injector.wrap(box, 'addThumbnails', function (_original, start, count) {
+            self._addThumbnails(this, start, count);
+        });
 
-    // Compute the scale we'll need once everything is updated,
-    // unless we are currently transitioning
-    if (this._expandFraction === 1) {
-        const totalSpacing = (columns - 1) * spacing;
-        const availableWidth = (box.get_width() - totalSpacing) / columns;
+        injector.wrap(box, '_activateThumbnailAtPoint', function (_original, _x, _y, time) {
+            const thumbnail = _getThumbnailAtStagePoint(this, ...global.get_pointer());
+            thumbnail?.activate(time);
+        });
 
-        const hScale = availableWidth / portholeWidth;
-        const vScale = box.get_height() / portholeHeight;
-        const newScale = Math.min(hScale, vScale);
+        injector.wrap(box, 'handleDragOver', function (_original, source, actor, x, y, time) {
+            return self._handleDragOver(this, source, actor, x, y, time);
+        });
 
-        if (newScale !== this._targetScale) {
-            if (this._targetScale > 0) {
-                // We don't ease immediately because we need to observe the
-                // ordering in queueUpdateStates - if workspaces have been
-                // removed we need to slide them out as the first thing.
-                this._targetScale = newScale;
-                this._pendingScaleUpdate = true;
-            } else {
-                this._targetScale = this._scale = newScale;
-            }
+        injector.wrap(box, 'acceptDrop', function (original, source, actor, x, y, time) {
+            return self._acceptDrop(this, original, source, actor, x, y, time);
+        });
 
-            this._queueUpdateStates();
-        }
-    }
+        injector.wrap(box, 'vfunc_get_preferred_height', function (_original, forWidth) {
+            return self._getPreferredHeight(this, forWidth);
+        });
 
-    const ratio = portholeWidth / portholeHeight;
-    const thumbnailFullHeight = Math.round(portholeHeight * this._scale);
-    const thumbnailWidth = Math.round(thumbnailFullHeight * ratio);
-    const thumbnailHeight = thumbnailFullHeight * this._expandFraction;
-    const roundedVScale = thumbnailHeight / portholeHeight;
+        injector.wrap(box, 'vfunc_get_preferred_width', function (_original, _forHeight) {
+            return self._getPreferredWidth(this);
+        });
 
-    // We always request size for maxThumbnailScale, distribute
-    // space evently if we use smaller thumbnails
-
-    const extraWidth =
-        (this._maxThumbnailScale * portholeWidth - thumbnailWidth) * columns;
-    box.x1 += Math.round(extraWidth / 2);
-    box.x2 -= Math.round(extraWidth / 2);
-    box.y2 = box.y1 + (thumbnailHeight * rows);
-
-
-    let indicatorValue = this._scrollAdjustment.value;
-    let indicatorUpperWs = Math.ceil(indicatorValue);
-    let indicatorLowerWs = Math.floor(indicatorValue);
-
-    let indicatorLowerX1 = 0;
-    let indicatorLowerX2 = 0;
-    let indicatorUpperX1 = 0;
-    let indicatorUpperX2 = 0;
-    let indicatorLowerY1 = 0;
-    let indicatorLowerY2 = 0;
-    let indicatorUpperY1 = 0;
-    let indicatorUpperY2 = 0;
-
-    let indicatorThemeNode = this._indicator.get_theme_node();
-    let indicatorTopFullBorder = indicatorThemeNode.get_padding(St.Side.TOP) + indicatorThemeNode.get_border_width(St.Side.TOP);
-    let indicatorBottomFullBorder = indicatorThemeNode.get_padding(St.Side.BOTTOM) + indicatorThemeNode.get_border_width(St.Side.BOTTOM);
-    let indicatorLeftFullBorder = indicatorThemeNode.get_padding(St.Side.LEFT) + indicatorThemeNode.get_border_width(St.Side.LEFT);
-    let indicatorRightFullBorder = indicatorThemeNode.get_padding(St.Side.RIGHT) + indicatorThemeNode.get_border_width(St.Side.RIGHT);
-
-    let x = box.x1;
-    let y = box.y1;
-
-    if (this._dropPlaceholderPos == -1) {
-        this._dropPlaceholder.allocate_preferred_size(
-            ...this._dropPlaceholder.get_position());
-
-        const laters = global.compositor.get_laters();
-        laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-            this._dropPlaceholder.hide();
+        injector.wrap(box, 'vfunc_allocate', function (_original, allocation) {
+            self._allocate(this, allocation);
         });
     }
 
-    let childBox = new Clutter.ActorBox();
-    const thumbnailBoxes = [];
+    disable() {
+        this._injector.clear();
 
-    for (let i = 0; i < this._thumbnails.length; i++) {
-        const thumbnail = this._thumbnails[i];
-        if (i % columns > 0) {
-            x += spacing - Math.round(thumbnail.collapse_fraction * spacing);
-        } else {
-            x = Math.round(box.x1 + (box.get_width() - Math.round(spacing - thumbnail.collapse_fraction * spacing + thumbnailWidth) * columns) / 2);
+        for (const [box, buttons] of this._buttons) {
+            box.disconnectObject(this);
+            buttons.destroy();
+            box.queue_relayout();
+        }
+        this._buttons.clear();
+    }
+
+    // The buttons of a box, if it has any.
+    getButtons(box) {
+        return this._buttons.get(box) ?? null;
+    }
+
+    _ensureButtons(box) {
+        let buttons = this._buttons.get(box);
+        if (!buttons) {
+            buttons = new GridButtons(box);
+            this._buttons.set(box, buttons);
+            box.connectObject('destroy', () => this._buttons.delete(box), this);
         }
 
-        const y1 = y;
-        const y2 = y1 + thumbnailHeight;
+        return buttons;
+    }
 
-        if (i === this._dropPlaceholderPos) {
-            const [, placeholderWidth] = this._dropPlaceholder.get_preferred_width(-1);
-            childBox.y1 = y1;
-            childBox.y2 = y2;
+    // As in GNOME Shell, but only for the workspaces of the current
+    // workstation, with thumbnails that show the wallpaper and can be dragged.
+    _addThumbnails(box, start, count) {
+        const manager = global.workspace_manager;
+        const buttons = this._ensureButtons(box);
+        const {x, y, width, height} = box._porthole;
 
-            if (rtl) {
-                childBox.x2 = box.x2 - Math.round(x);
-                childBox.x1 = box.x2 - Math.round(x + placeholderWidth);
+        const end = Math.min(start + count, workstations.visibleCount);
+        for (let index = start; index < end; index++) {
+            const thumbnail = new WorkspaceThumbnail(
+                manager.get_workspace_by_index(index), box._monitorIndex);
+            thumbnail.setPorthole(x, y, width, height);
+            // The box is only allocated the height of one row. Without this
+            // the clicks on the other rows go to whatever is behind them.
+            thumbnail.reactive = true;
+            _makeDraggable(box, thumbnail);
+            box._thumbnails.push(thumbnail);
+            box.add_child(thumbnail);
+
+            if (box._shouldShow && start > 0 && box._spliceIndex === -1) {
+                // Not the initial fill, and not splicing via drag and drop.
+                thumbnail.state = ThumbnailState.NEW;
+                thumbnail.slide_position = 1; // start slid out
+                thumbnail.collapse_fraction = 1; // start fully collapsed
+                box._haveNewThumbnails = true;
             } else {
-                childBox.x1 = Math.round(x);
-                childBox.x2 = Math.round(x + placeholderWidth);
+                thumbnail.state = ThumbnailState.NORMAL;
             }
 
-            this._dropPlaceholder.allocate(childBox);
-
-            const laters = global.compositor.get_laters();
-            laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-                this._dropPlaceholder.show();
-            });
-            x += placeholderWidth + spacing;
+            box._stateCounts[thumbnail.state]++;
         }
 
-        // We might end up with thumbnailWidth being something like 99.33
-        // pixels. To make this work and not end up with a gap at the end,
-        // we need some thumbnails to be 99 pixels and some 100 pixels width;
-        // we compute an actual scale separately for each thumbnail.
-        const x1 = Math.round(x);
-        const x2 = Math.round(x + thumbnailWidth);
-        const roundedHScale = (x2 - x1) / portholeWidth;
+        box._queueUpdateStates();
 
-        // Allocating a scaled actor is funny - x1/y1 correspond to the origin
-        // of the actor, but x2/y2 are increased by the *unscaled* size.
-        if (rtl) {
-            childBox.x2 = box.x2 - x1;
-            childBox.x1 = box.x2 - (x1 + thumbnailWidth);
-        } else {
-            childBox.x1 = x1;
-            childBox.x2 = x1 + thumbnailWidth;
-        }
-        childBox.y1 = y1;
-        childBox.y2 = y1 + thumbnailHeight;
+        // The indicator has to be on top of the thumbnails.
+        box.set_child_above_sibling(box._indicator, null);
+        buttons.raise();
 
-        thumbnail.setScale(roundedHScale, roundedVScale);
-        thumbnail.allocate(childBox);
-        thumbnailBoxes.push(childBox.copy());
-
-        if (i === indicatorUpperWs) {
-            indicatorUpperX1 = childBox.x1;
-            indicatorUpperX2 = childBox.x2;
-            indicatorUpperY1 = childBox.y1;
-            indicatorUpperY2 = childBox.y2;
-        }
-        if (i === indicatorLowerWs) {
-            indicatorLowerX1 = childBox.x1;
-            indicatorLowerX2 = childBox.x2;
-            indicatorLowerY1 = childBox.y1;
-            indicatorLowerY2 = childBox.y2;
-        }
-
-        // We round the collapsing portion so that we don't get thumbnails resizing
-        // during an animation due to differences in rounded, but leave the uncollapsed
-        // portion unrounded so that non-animating we end up with the right total
-        if ((i + 1) % columns === 0) {
-            y += thumbnailHeight - Math.round(thumbnailHeight * thumbnail.collapse_fraction);
-        } else {
-            x += thumbnailWidth - Math.round(thumbnailWidth * thumbnail.collapse_fraction);
-        }
+        // Clear the splice index, we got the message.
+        box._spliceIndex = -1;
     }
 
-    childBox.y1 = box.y1 + thumbnailHeight * targetRow;
-    childBox.y2 = childBox.y1 + thumbnailHeight;
+    // No placeholders for new workspaces here: the grid has a fixed size.
+    _handleDragOver(box, source, actor, x, y, time) {
+        const index = _getThumbnailIndexAt(box, x, y);
 
-    const indicatorX1 = indicatorLowerX1 +
-        (indicatorUpperX1 - indicatorLowerX1) * (indicatorValue % 1);
-    const indicatorX2 = indicatorLowerX2 +
-        (indicatorUpperX2 - indicatorLowerX2) * (indicatorValue % 1);
-    const indicatorY1 = indicatorLowerY1 +
-        (indicatorUpperY1 - indicatorLowerY1) * (indicatorValue % 1);
-    const indicatorY2 = indicatorLowerY2 +
-        (indicatorUpperY2 - indicatorLowerY2) * (indicatorValue % 1);
+        // A workspace that is dragged to another place in the grid.
+        if (source instanceof WorkspaceThumbnail) {
+            return _canSwap(source, box._thumbnails[index])
+                ? DND.DragMotionResult.MOVE_DROP : DND.DragMotionResult.CONTINUE;
+        }
 
-    childBox.x1 = indicatorX1 - indicatorLeftFullBorder;
-    childBox.x2 = indicatorX2 + indicatorRightFullBorder;
-    childBox.y1 = indicatorY1 - indicatorTopFullBorder;
-    childBox.y2 = indicatorY2 + indicatorBottomFullBorder;
+        if (!source.metaWindow &&
+            (!source.app || !source.app.can_open_new_window()) &&
+            (source.app || !source.shellWorkspaceLaunch) &&
+            source !== Main.xdndHandler)
+            return DND.DragMotionResult.CONTINUE;
 
-    // The above moves the indicator through all workspaces between the old
-    // and the new one (to the right, to the right, ... to get one row down).
-    // Move it on a straight line on the grid instead.
-    const [gridColumn, gridRow] = getGridPosition(indicatorValue, columns);
-    const columnLower = thumbnailBoxes[Math.floor(gridColumn)];
-    const columnUpper = thumbnailBoxes[Math.ceil(gridColumn)];
-    const rowLower = thumbnailBoxes[Math.floor(gridRow) * columns];
-    const rowUpper = thumbnailBoxes[Math.ceil(gridRow) * columns];
-    if (columnLower && columnUpper && rowLower && rowUpper) {
-        const tx = gridColumn % 1;
-        const ty = gridRow % 1;
-        childBox.x1 = columnLower.x1 + (columnUpper.x1 - columnLower.x1) * tx - indicatorLeftFullBorder;
-        childBox.x2 = columnLower.x2 + (columnUpper.x2 - columnLower.x2) * tx + indicatorRightFullBorder;
-        childBox.y1 = rowLower.y1 + (rowUpper.y1 - rowLower.y1) * ty - indicatorTopFullBorder;
-        childBox.y2 = rowLower.y2 + (rowUpper.y2 - rowLower.y2) * ty + indicatorBottomFullBorder;
+        box._dropWorkspace = index;
+
+        if (box._dropPlaceholderPos !== -1) {
+            box._dropPlaceholderPos = -1;
+            box.queue_relayout();
+        }
+
+        if (index === -1)
+            return DND.DragMotionResult.CONTINUE;
+
+        return box._thumbnails[index].handleDragOverInternal(source, actor, time);
     }
-    this._indicator.allocate(childBox);
 
-    if (this._wsmatrixGridButtons && thumbnailBoxes.length > 0) {
-        this._wsmatrixGridButtons.allocate(
-            Math.min(...thumbnailBoxes.map(b => b.x1)),
-            Math.min(...thumbnailBoxes.map(b => b.y1)),
-            Math.max(...thumbnailBoxes.map(b => b.x2)),
-            Math.max(...thumbnailBoxes.map(b => b.y2)),
+    _acceptDrop(box, original, source, actor, x, y, time) {
+        if (source instanceof WorkspaceThumbnail) {
+            const target = _getThumbnailAt(box, x, y);
+            return _canSwap(source, target) && workstations.swapWorkspaces(
+                source.metaWorkspace.index(), target.metaWorkspace.index());
+        }
+
+        const metaWindow = source.metaWindow;
+        const thumbnail = box._thumbnails[box._dropWorkspace];
+        if (!metaWindow || !thumbnail || thumbnail.state > ThumbnailState.NORMAL)
+            return original.call(box, source, actor, x, y, time);
+
+        // Before the window changes its workspace, which destroys the actor
+        // that is dragged.
+        const [stageX, stageY] = global.get_pointer();
+        const point = getThumbnailTarget(thumbnail)?.toDesktop(stageX, stageY);
+        const grabOffset = getGrabOffset(source, actor, stageX, stageY);
+        const draggable = source._draggable;
+        const sameThumbnail = draggable?._dragOrigParent === thumbnail._contents;
+
+        if (!thumbnail._isMyWindow(metaWindow.get_compositor_private()) &&
+            !original.call(box, source, actor, x, y, time))
+            return false;
+
+        const moved = placeWindow(metaWindow, point, grabOffset);
+        // The window fades in where it was taken from. Make that its new
+        // place.
+        if (moved && sameThumbnail) {
+            draggable._dragOrigX += moved[0];
+            draggable._dragOrigY += moved[1];
+        }
+
+        return true;
+    }
+
+    // The height of one row.
+    _getPreferredHeight(box, forWidth) {
+        const {layout_rows: rows, layout_columns: columns} = global.workspace_manager;
+        const themeNode = box.get_theme_node();
+        const spacing = themeNode.get_length('spacing');
+
+        forWidth = themeNode.adjust_for_width(forWidth);
+        const available = forWidth - (rows - 1) * spacing;
+        const scale = Math.min(
+            (available / columns) / box._porthole.width, box._maxThumbnailScale);
+
+        const height = Math.round(box._porthole.height * scale);
+        return themeNode.adjust_preferred_height(height, height);
+    }
+
+    // As in GNOME Shell: the width of all thumbnails in one row. The box is
+    // allocated the whole width of the monitor anyway.
+    _getPreferredWidth(box) {
+        const themeNode = box.get_theme_node();
+        const spacing = themeNode.get_length('spacing');
+        const columns = global.workspace_manager.layout_columns;
+        const count = box._thumbnails.length;
+        const fullWidth = box._porthole.width * box._maxThumbnailScale;
+
+        const naturalWidth = box._thumbnails.reduce((width, thumbnail, index) => {
+            const workspaceSpacing =
+                (index > 0 ? spacing / 2 : 0) + (index < count - 1 ? spacing / 2 : 0);
+            return width +
+                (fullWidth + workspaceSpacing) * (1 - thumbnail.collapse_fraction);
+        }, 0);
+
+        return themeNode.adjust_preferred_width((columns - 1) * spacing, naturalWidth);
+    }
+
+    // Replaces the method of GNOME Shell: the thumbnails in rows and columns,
+    // the indicator of the current workspace on a straight line between them.
+    _allocate(box, allocation) {
+        box.set_allocation(allocation);
+
+        const buttons = this._buttons.get(box);
+        const placeholder = box._dropPlaceholder;
+        if (placeholder) {
+            // Not used in the grid, but it is a child that needs an
+            // allocation.
+            placeholder.allocate_preferred_size(...placeholder.get_position());
+            if (placeholder.visible && !box._dropPlaceholderLater) {
+                // Not during the allocation.
+                box._dropPlaceholderLater = global.compositor.get_laters().add(
+                    Meta.LaterType.BEFORE_REDRAW, () => {
+                        delete box._dropPlaceholderLater;
+                        placeholder.hide();
+                        return false;
+                    });
+            }
+        }
+
+        const thumbnails = box._thumbnails;
+        if (thumbnails.length === 0) { // not visible
+            buttons?.actors.forEach(actor => actor.allocate(new Clutter.ActorBox()));
+            return;
+        }
+
+        const {layout_rows: rows, layout_columns: columns} = global.workspace_manager;
+        const rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
+        const themeNode = box.get_theme_node();
+        const content = themeNode.get_content_box(allocation);
+        const spacing = themeNode.get_length('spacing');
+        const {width: portholeWidth, height: portholeHeight} = box._porthole;
+
+        // The scale that is needed once everything is updated, unless the
+        // box is in a transition.
+        if (box._expandFraction === 1) {
+            const availableWidth =
+                (content.get_width() - (columns - 1) * spacing) / columns;
+            const newScale = Math.min(
+                availableWidth / portholeWidth, content.get_height() / portholeHeight);
+
+            if (newScale !== box._targetScale) {
+                if (box._targetScale > 0) {
+                    // Not eased right away: the order in _updateStates() has
+                    // to be observed. If workspaces have been removed they
+                    // slide out first.
+                    box._targetScale = newScale;
+                    box._pendingScaleUpdate = true;
+                } else {
+                    box._targetScale = box._scale = newScale;
+                }
+
+                box._queueUpdateStates();
+            }
+        }
+
+        const fullHeight = Math.round(portholeHeight * box._scale);
+        const thumbnailWidth = Math.round(fullHeight * portholeWidth / portholeHeight);
+        const thumbnailHeight = fullHeight * box._expandFraction;
+        const verticalScale = thumbnailHeight / portholeHeight;
+
+        // The box always asks for the size of the largest scale. The room
+        // that smaller thumbnails leave is spread evenly on both sides.
+        const extraWidth =
+            (box._maxThumbnailScale * portholeWidth - thumbnailWidth) * columns;
+        const left = content.x1 + Math.round(extraWidth / 2);
+        const right = content.x2 - Math.round(extraWidth / 2);
+
+        const childBox = new Clutter.ActorBox();
+        const boxes = [];
+        let x = left;
+        let y = content.y1;
+
+        thumbnails.forEach((thumbnail, index) => {
+            const collapse = thumbnail.collapse_fraction;
+            const gap = spacing - Math.round(collapse * spacing);
+            if (index % columns > 0) {
+                x += gap;
+            } else {
+                // Each row is centered.
+                x = Math.round(left + (right - left -
+                    Math.round(spacing - collapse * spacing + thumbnailWidth) * columns) / 2);
+            }
+
+            // The width may be something like 99.33 pixels. So that there is
+            // no gap at the end, some thumbnails are 99 and some 100 pixels
+            // wide, each with its own scale.
+            const x1 = Math.round(x);
+            const x2 = Math.round(x + thumbnailWidth);
+
+            // The box of a scaled actor: x1 and y1 are its origin, but x2
+            // and y2 are that plus the size without the scale.
+            if (rtl) {
+                childBox.x2 = right - x1;
+                childBox.x1 = right - (x1 + thumbnailWidth);
+            } else {
+                childBox.x1 = x1;
+                childBox.x2 = x1 + thumbnailWidth;
+            }
+            childBox.y1 = y;
+            childBox.y2 = y + thumbnailHeight;
+
+            thumbnail.setScale((x2 - x1) / portholeWidth, verticalScale);
+            thumbnail.allocate(childBox);
+            boxes.push(childBox.copy());
+
+            // The part that collapses is rounded, so the thumbnails do not
+            // change their size during an animation. The rest is not, so the
+            // total is right when nothing is animated.
+            if ((index + 1) % columns === 0)
+                y += thumbnailHeight - Math.round(thumbnailHeight * collapse);
+            else
+                x += thumbnailWidth - Math.round(thumbnailWidth * collapse);
+        });
+
+        this._allocateIndicator(box, boxes, columns);
+
+        buttons?.allocate(
+            Math.min(...boxes.map(b => b.x1)),
+            Math.min(...boxes.map(b => b.y1)),
+            Math.max(...boxes.map(b => b.x2)),
+            Math.max(...boxes.map(b => b.y2)),
             spacing);
     }
-}
 
-// The original only compares the horizontal position (the thumbnails are in a
-// single row there), so every click and drop ends up in the first row.
-const _getThumbnailIndexAt = function (x, y) {
-    return this._thumbnails.findIndex(t =>
-        x >= t.x && x <= t.x + t.width && y >= t.y && y <= t.y + t.height);
-}
+    // boxes: the boxes of the thumbnails.
+    _allocateIndicator(box, boxes, columns) {
+        const value = box._scrollAdjustment.value;
+        const [top, right, bottom, left] = _getFrame(box._indicator);
 
-const _activateThumbnailAtPoint = function (_x, _y, time) {
-    const [stageX, stageY] = global.get_pointer();
-    const [ok, x, y] = this.transform_stage_point(stageX, stageY);
-    if (!ok)
-        return;
+        // On a straight line on the grid: between the columns and between
+        // the rows next to its position.
+        const [column, row] = getGridPosition(value, columns);
+        let lowerColumn = boxes[Math.floor(column)];
+        let upperColumn = boxes[Math.ceil(column)];
+        let lowerRow = boxes[Math.floor(row) * columns];
+        let upperRow = boxes[Math.ceil(row) * columns];
+        let tx = column % 1;
+        let ty = row % 1;
 
-    const thumbnail = this._thumbnails[_getThumbnailIndexAt.call(this, x, y)];
-    if (thumbnail)
-        thumbnail.activate(time);
-}
+        if (!lowerColumn || !upperColumn || !lowerRow || !upperRow) {
+            // Not on the grid (the thumbnails are about to change): between
+            // the thumbnails next to the value, or nowhere.
+            const empty = new Clutter.ActorBox();
+            lowerColumn = lowerRow = boxes[Math.floor(value)] ?? empty;
+            upperColumn = upperRow = boxes[Math.ceil(value)] ?? empty;
+            tx = ty = value % 1;
+        }
 
-// No placeholders for new workspaces here: the grid has a fixed size.
-const handleDragOver = function (source, actor, x, y, time) {
-    // A workspace that is dragged to another place in the grid.
-    if (source instanceof WorkspaceThumbnail) {
-        const target = this._thumbnails[_getThumbnailIndexAt.call(this, x, y)];
-        return _canSwap(source, target)
-            ? DND.DragMotionResult.MOVE_DROP : DND.DragMotionResult.CONTINUE;
-    }
-
-    if (!source.metaWindow &&
-        (!source.app || !source.app.can_open_new_window()) &&
-        (source.app || !source.shellWorkspaceLaunch) &&
-        source !== Main.xdndHandler)
-        return DND.DragMotionResult.CONTINUE;
-
-    this._dropWorkspace = _getThumbnailIndexAt.call(this, x, y);
-
-    if (this._dropPlaceholderPos !== -1) {
-        this._dropPlaceholderPos = -1;
-        this.queue_relayout();
-    }
-
-    if (this._dropWorkspace === -1)
-        return DND.DragMotionResult.CONTINUE;
-
-    return this._thumbnails[this._dropWorkspace]
-        .handleDragOverInternal(source, actor, time);
-}
-
-// A thumbnail is a map of the desktop: a window is placed where it is dropped,
-// also when it is dropped on its own workspace.
-const acceptDrop = function (original, source, actor, x, y, time) {
-    if (source instanceof WorkspaceThumbnail) {
-        const target = this._thumbnails[_getThumbnailIndexAt.call(this, x, y)];
-        return _canSwap(source, target) && workstations.swapWorkspaces(
-            source.metaWorkspace.index(), target.metaWorkspace.index());
-    }
-
-    const metaWindow = source.metaWindow;
-    const thumbnail = this._thumbnails[this._dropWorkspace];
-    if (!metaWindow || !thumbnail || thumbnail.state > ThumbnailState.NORMAL)
-        return original.call(this, source, actor, x, y, time);
-
-    const [stageX, stageY] = global.get_pointer();
-    const point = getThumbnailTarget(thumbnail)?.toDesktop(stageX, stageY);
-    const grabOffset = getGrabOffset(source, actor, stageX, stageY);
-    const draggable = source._draggable;
-    const sameThumbnail = draggable?._dragOrigParent === thumbnail._contents;
-
-    if (!thumbnail._isMyWindow(metaWindow.get_compositor_private()) &&
-        !original.call(this, source, actor, x, y, time))
-        return false;
-
-    const moved = placeWindow(metaWindow, point, grabOffset);
-    // The window fades in where it was taken from. Make that its new place.
-    if (moved && sameThumbnail) {
-        draggable._dragOrigX += moved[0];
-        draggable._dragOrigY += moved[1];
-    }
-
-    return true;
-}
-
-export default class ThumbnailsBox extends Override {
-    enable() {
-        const subject = GThumbnailsBox.prototype;
-        this._im.overrideMethod(subject, 'addThumbnails', (original) => {
-            return function () {
-                return addThumbnails.call(this, ...arguments);
-            };
-        });
-
-        this._im.overrideMethod(subject, '_activateThumbnailAtPoint', (original) => {
-            return function () {
-                return _activateThumbnailAtPoint.call(this, ...arguments);
-            };
-        });
-
-        this._im.overrideMethod(subject, 'handleDragOver', (original) => {
-            return function () {
-                return handleDragOver.call(this, ...arguments);
-            };
-        });
-
-        this._im.overrideMethod(subject, 'acceptDrop', (original) => {
-            return function () {
-                return acceptDrop.call(this, original, ...arguments);
-            };
-        });
-
-        this._im.overrideMethod(subject, 'vfunc_get_preferred_height', (original) => {
-            return function () {
-                return vfunc_get_preferred_height.call(this, ...arguments);
-            };
-        });
-
-        this._im.overrideMethod(subject, 'vfunc_get_preferred_width', (original) => {
-            return function () {
-                return vfunc_get_preferred_width.call(this, ...arguments);
-            };
-        });
-
-        this._im.overrideMethod(subject, 'vfunc_allocate', (original) => {
-            return function () {
-                return vfunc_allocate.call(this, ...arguments);
-            };
-        });
+        box._indicator.allocate(new Clutter.ActorBox({
+            x1: lerp(lowerColumn.x1, upperColumn.x1, tx) - left,
+            x2: lerp(lowerColumn.x2, upperColumn.x2, tx) + right,
+            y1: lerp(lowerRow.y1, upperRow.y1, ty) - top,
+            y2: lerp(lowerRow.y2, upperRow.y2, ty) + bottom,
+        }));
     }
 }

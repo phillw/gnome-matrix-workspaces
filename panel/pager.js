@@ -1,7 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {workstations} from './workstations.js';
+import {workstations} from '../lib/workstations.js';
 
 // Room above and below the grid in the panel.
 const PANEL_MARGIN = 4;

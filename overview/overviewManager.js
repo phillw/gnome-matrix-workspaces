@@ -1,61 +1,57 @@
-import ControlsManagerLayout from './controlsManagerLayout.js';
+import ControlsLayout from './controlsLayout.js';
 import ShiftGrid from './shiftGrid.js';
-import SecondaryMonitorDisplay from './secondaryMonitorDisplay.js';
 import ThumbnailsBox from './thumbnailsBox.js';
 import WindowPlacement from './windowPlacement.js';
 import WorkstationsBar from './workstationsBar.js';
 import WorkspacesView from './workspacesView.js';
-import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
+import {resetGridState} from './gridState.js';
 
+/**
+ * The grid in the overview, which can be switched off in the settings
+ * ("show-overview-grid").
+ */
 export default class OverviewManager {
     constructor(settings) {
         this._settings = settings;
-        this._overrides = [
+        this._enabled = false;
+
+        const thumbnailsBox = new ThumbnailsBox();
+        this._parts = [
             new WorkspacesView(),
-            new SecondaryMonitorDisplay(),
-            new ThumbnailsBox(),
-            new ControlsManagerLayout(),
-            new ShiftGrid(),
+            thumbnailsBox,
+            new ControlsLayout(),
+            new ShiftGrid(thumbnailsBox),
             new WindowPlacement(),
             new WorkstationsBar(),
         ];
     }
 
     enable() {
-        this._connectSettings();
-        this._handleShowOverviewGridChanged();
-    }
-
-    _connectSettings() {
-        this.settingsHandlerShowOverviewGrid = this._settings.connect(
-            'changed::show-overview-grid',
-            this._handleShowOverviewGridChanged.bind(this)
-        );
-    }
-
-    _disconnectSettings() {
-        this._settings.disconnect(this.settingsHandlerShowOverviewGrid);
-    }
-
-    _handleShowOverviewGridChanged() {
-        let show = this._settings.get_boolean('show-overview-grid');
-        if (show) {
-            this.override();
-        } else {
-            this.restore();
-        }
-    }
-
-    override() {
-        this._overrides.forEach(o => o.enable());
-    }
-
-    restore() {
-        this._overrides.forEach(o => o.disable());
+        this._settings.connectObject(
+            'changed::show-overview-grid', () => this._sync(), this);
+        this._sync();
     }
 
     disable() {
-        this.restore();
-        this._disconnectSettings();
+        this._settings.disconnectObject(this);
+        this._setEnabled(false);
+    }
+
+    _sync() {
+        this._setEnabled(this._settings.get_boolean('show-overview-grid'));
+    }
+
+    _setEnabled(enabled) {
+        if (this._enabled === enabled)
+            return;
+
+        this._enabled = enabled;
+        if (enabled) {
+            this._parts.forEach(part => part.enable());
+        } else {
+            // In reverse order: the parts build on each other.
+            [...this._parts].reverse().forEach(part => part.disable());
+            resetGridState();
+        }
     }
 }

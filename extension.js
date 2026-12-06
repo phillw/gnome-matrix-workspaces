@@ -1,28 +1,40 @@
-import OverviewManager from "./overview/overviewManager.js";
-import WorkspaceManagerOverride from "./workspacePopup/workspaceManagerOverride.js";
-import PanelPager from "./panelPager.js";
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import OverviewManager from './overview/overviewManager.js';
+import PanelPager from './panel/pager.js';
+import WindowManagerOverride from './wm/windowManager.js';
 
 export default class WsmatrixExtension extends Extension {
     enable() {
-        let settings = this.getSettings();
-        let keybindings = this.getSettings(this.metadata['keybindings-schema']);
-        this.overrideWorkspace = new WorkspaceManagerOverride(settings, keybindings);
-        this.overrideWorkspace.enable();
-        this.overrideOverview = new OverviewManager(settings);
-        this.overrideOverview.enable();
-        this.panelPager = new PanelPager();
-        this.panelPager.enable();
+        const settings = this.getSettings();
+        const keybindings = this.getSettings(this.metadata['keybindings-schema']);
+
+        // In this order: the window manager part owns the workstations that
+        // the other two show.
+        this._parts = [];
+        try {
+            for (const part of [
+                new WindowManagerOverride(settings, keybindings),
+                new OverviewManager(settings),
+                new PanelPager(),
+            ]) {
+                this._parts.push(part);
+                part.enable();
+            }
+        } catch (error) {
+            // Do not leave GNOME Shell half changed.
+            this.disable();
+            throw error;
+        }
     }
 
     disable() {
-        this.panelPager.disable();
-        this.panelPager = null;
-
-        this.overrideWorkspace.disable();
-        this.overrideWorkspace = null;
-
-        this.overrideOverview.disable();
-        this.overrideOverview = null;
+        for (const part of (this._parts ?? []).reverse()) {
+            try {
+                part.disable();
+            } catch (error) {
+                console.error(`wsmatrix: ${error}\n${error.stack}`);
+            }
+        }
+        this._parts = null;
     }
 }

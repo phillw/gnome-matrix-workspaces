@@ -1,6 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import {workstations} from '../workstations.js';
+import {workstations} from '../lib/workstations.js';
 
 // Buttons at the right and at the bottom edge of a grid of workspaces (the
 // mini matrix and the grid that is shown while Shift is held) that add a
@@ -39,8 +39,26 @@ export class GridButtons {
         });
 
         _instances.add(this);
-        parent.connect('destroy', () => _instances.delete(this));
+        // Also when the parent is destroyed.
+        this.addColumn.connect('destroy', () => _instances.delete(this));
         this.sync();
+    }
+
+    destroy() {
+        this.actors.forEach(actor => actor.destroy());
+    }
+
+    // No room and not visible.
+    collapse() {
+        this.actors.forEach(actor => {
+            actor.opacity = 0;
+            actor.allocate(new Clutter.ActorBox());
+        });
+    }
+
+    raise() {
+        const parent = this.addColumn.get_parent();
+        this.actors.forEach(actor => parent.set_child_above_sibling(actor, null));
     }
 
     sync() {

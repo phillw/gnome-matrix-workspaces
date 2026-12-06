@@ -1,0 +1,19 @@
+start A:5 B:1 stations=1 name=1
+pager: class=wsmatrix-pager cells=16 grid=38x18 cell=8x3 button=68x29 occupied=1,5 indicator=10,5 name.visible=false
+pager indicator 5->10: 10,5 12,6 14,7 17,8 18,9 19,10 20,10 20,10 20,10 20,10 20,10 20,10
+before pager click: overview=true
+click pager cell 2 -> active=2 overview=false
+drag thumb 5 (background) -> 10: A:10 B:1 active=2 thumbs=16
+drag active thumb 2 -> 7: A:10 B:1 active=7
+ctrl+drag thumb 10 on its window -> 0: A:0 B:1 active=7
+plain window drag thumb 0 -> 3: A:3 B:1 active=7
+click thumb 6 -> active=6 overview=true
+added: names=1,2 current=1 active=0 pager name=2/true cells=9
+back to first: current=0 active=6 (expect 6)
+to second: current=1 active=4 (expect 4)
+drag station entry 1 -> 0: names=2,1 current=0 (2) active=4 labels=2,1,+
+click entry 1: current=1 (1) active=6 pager name=1 cells=16
+settings schema ok: reorder=true
+before (off): A:3 B:1 names=2,1
+after  (off): A:3 B:1 names=2,1 current=1 active=6
+ctrl+window drag (off) 3 -> 8: A:8 B:1

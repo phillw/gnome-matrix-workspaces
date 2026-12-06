@@ -4,9 +4,9 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 import {WorkspaceThumbnail} from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
 
-var ITEM_SPACING = '12px';
+const ITEM_SPACING = '12px';
 
-var SwitcherButton = GObject.registerClass(
+const SwitcherButton = GObject.registerClass(
 class SwitcherButton extends St.Button {
     _init(width, height) {
         super._init({style_class: 'item-box', reactive: true});
@@ -67,10 +67,9 @@ export default GObject.registerClass({
 
         this._items = [];
 
-        let workspaceManager = global.workspace_manager;
-        this._activeWorkspaceChangedId =
-            workspaceManager.connect('active-workspace-changed',
-                () => this.highlight(workspaceManager.get_active_workspace_index()));
+        const workspaceManager = global.workspace_manager;
+        workspaceManager.connectObject('active-workspace-changed',
+            () => this.highlight(workspaceManager.get_active_workspace_index()), this);
 
         for (let i = 0; i < thumbnails.length; i++) {
             this.addItem(thumbnails[i], workspaceName[i]);
@@ -213,15 +212,5 @@ export default GObject.registerClass({
 
         this._width = (this.get_preferred_child_size().width + this._lists[0].spacing) * this._columns - this._lists[0].spacing;
         return [this._width + padding, this._width + padding];
-    }
-
-    destroy() {
-        super.destroy();
-        if (this._activeWorkspaceChangedId > 0) {
-            let workspaceManager = global.workspace_manager;
-
-            workspaceManager.disconnect(this._activeWorkspaceChangedId);
-            this._activeWorkspaceChangedId = 0;
-        }
     }
 });

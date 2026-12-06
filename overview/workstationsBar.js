@@ -1,10 +1,9 @@
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
-import Override from '../Override.js';
 import {gridState} from './gridState.js';
 import {syncGridButtons} from './gridButtons.js';
-import {workstations} from '../workstations.js';
+import {workstations} from '../lib/workstations.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
@@ -21,7 +20,12 @@ const BAR_MARGIN = 12;
  *
  * Also updates the overview when the workstation or its grid changes.
  */
-export default class WorkstationsBar extends Override {
+export default class WorkstationsBar {
+    constructor() {
+        this._bar = null;
+        this._laterId = 0;
+    }
+
     enable() {
         if (this._bar)
             return;
@@ -53,8 +57,6 @@ export default class WorkstationsBar extends Override {
     }
 
     disable() {
-        super.disable();
-
         if (!this._bar)
             return;
 

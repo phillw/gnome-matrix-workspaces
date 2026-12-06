@@ -1,8 +1,8 @@
-import Override from '../Override.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 import {WorkspaceThumbnail} from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
+import {Injector} from '../lib/injector.js';
 
 // Dropping a window in the overview does not only choose its workspace but
 // also its place on it: a thumbnail of the mini matrix is a map of the desktop
@@ -166,7 +166,12 @@ const _onDragMotion = function (dragEvent) {
  * - A window that is dropped on a large workspace is placed where it is
  *   dropped. (For the thumbnails see thumbnailsBox.js.)
  */
-export default class WindowPlacement extends Override {
+export default class WindowPlacement {
+    constructor() {
+        this._injector = new Injector();
+        this._dragMonitor = null;
+    }
+
     enable() {
         if (this._dragMonitor)
             return;
@@ -174,63 +179,57 @@ export default class WindowPlacement extends Override {
         this._dragMonitor = {dragMotion: _onDragMotion};
         DND.addDragMonitor(this._dragMonitor);
 
-        const subject = Workspace.prototype;
-        this._im.overrideMethod(subject, '_addWindowClone', (original) => {
-            return function (metaWindow) {
-                const clone = original.call(this, metaWindow);
-                keepDragSize(clone);
+        const workspace = Workspace.prototype;
+        this._injector.wrap(workspace, '_addWindowClone', function (original, metaWindow) {
+            const clone = original.call(this, metaWindow);
+            keepDragSize(clone);
 
-                // The spread out windows are arranged by their position on
-                // the desktop. The original only arranges them again when
-                // their size changes.
-                const layout = this._container.layout_manager;
-                metaWindow.connectObject('position-changed', () => {
-                    if (clone.inDrag)
-                        return;
-
-                    layout._needsLayout = true;
-                    layout.layout_changed();
-                }, clone);
-                clone.connect('drag-end', () => {
-                    layout._needsLayout = true;
-                    layout.layout_changed();
-                });
-
-                return clone;
+            // The spread out windows are arranged by their position on the
+            // desktop. GNOME Shell only arranges them again when their size
+            // changes.
+            const layout = this._container.layout_manager;
+            const relayout = () => {
+                layout._needsLayout = true;
+                layout.layout_changed();
             };
+            metaWindow.connectObject('position-changed', () => {
+                if (!clone.inDrag)
+                    relayout();
+            }, clone);
+            clone.connect('drag-end', relayout);
+
+            return clone;
         });
 
-        this._im.overrideMethod(subject, 'handleDragOver', (original) => {
-            return function (source) {
-                if (source.metaWindow && this._isMyWindow(source.metaWindow))
-                    return DND.DragMotionResult.MOVE_DROP;
+        this._injector.wrap(workspace, 'handleDragOver', function (original, source, ...args) {
+            if (source.metaWindow && this._isMyWindow(source.metaWindow))
+                return DND.DragMotionResult.MOVE_DROP;
 
-                return original.call(this, ...arguments);
-            };
+            return original.call(this, source, ...args);
         });
 
-        this._im.overrideMethod(subject, 'acceptDrop', (original) => {
-            return function (source, actor) {
-                const metaWindow = source.metaWindow;
-                if (!metaWindow)
-                    return original.call(this, ...arguments);
+        this._injector.wrap(workspace, 'acceptDrop', function (original, source, actor, ...args) {
+            const metaWindow = source.metaWindow;
+            if (!metaWindow)
+                return original.call(this, source, actor, ...args);
 
-                const [stageX, stageY] = global.get_pointer();
-                const point = getWorkspaceTarget(this)?.toDesktop(stageX, stageY);
-                const grabOffset = getGrabOffset(source, actor, stageX, stageY);
+            // Before the window changes its workspace, which destroys the
+            // actor that is dragged.
+            const [stageX, stageY] = global.get_pointer();
+            const point = getWorkspaceTarget(this)?.toDesktop(stageX, stageY);
+            const grabOffset = getGrabOffset(source, actor, stageX, stageY);
 
-                if (!this._isMyWindow(metaWindow) &&
-                    !original.call(this, ...arguments))
-                    return false;
+            if (!this._isMyWindow(metaWindow) &&
+                !original.call(this, source, actor, ...args))
+                return false;
 
-                placeWindow(metaWindow, point, grabOffset);
-                return true;
-            };
+            placeWindow(metaWindow, point, grabOffset);
+            return true;
         });
     }
 
     disable() {
-        super.disable();
+        this._injector.clear();
 
         if (this._dragMonitor) {
             DND.removeDragMonitor(this._dragMonitor);

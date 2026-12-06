@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
-import Override from '../Override.js';
+import {Injector} from '../lib/injector.js';
 import {gridState} from './gridState.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
@@ -13,6 +13,9 @@ import {FitMode} from 'resource:///org/gnome/shell/ui/workspacesView.js';
 // Fade them unless the pointer is on them.
 const THUMBNAILS_OPACITY = 0.5;
 
+// The pointer and the Shift key are polled while the overview is open. Events
+// are not enough: while something is dragged they go to the drag only, and
+// that is when the grid is needed most.
 const POLL_INTERVAL = 40;
 // How long Shift has to be held before the grid is shown, so that typing an
 // uppercase letter into the search does not make the overview jump.
@@ -85,7 +88,16 @@ const _getShortcuts = function () {
  * - While Shift is held in the window picker, shows all workspaces in a large
  *   grid that fills the screen, e.g. to drag windows between them.
  */
-export default class ShiftGrid extends Override {
+export default class ShiftGrid {
+    // thumbnailsBox: the part of the extension that owns the mini matrix.
+    constructor(thumbnailsBox) {
+        this._injector = new Injector();
+        this._thumbnailsBox = thumbnailsBox;
+        this._controls = null;
+        this._pollId = 0;
+        this._peekTimeoutId = 0;
+    }
+
     enable() {
         if (this._controls)
             return;
@@ -111,21 +123,19 @@ export default class ShiftGrid extends Override {
             () => this._syncPeek(), this);
 
         const self = this;
-        this._im.overrideMethod(controls, '_getThumbnailsBoxParams', (original) => {
-            return function () {
-                const params = original.call(this, ...arguments);
-                const hover = self._hoverAdjustment.value;
-                const {fitModeAdjustment} = controls._workspacesDisplay;
-                const grid = gridState.active ? fitModeAdjustment.value : 0;
+        this._injector.wrap(controls, '_getThumbnailsBoxParams', function (original, ...args) {
+            const params = original.call(this, ...args);
+            const hover = self._hoverAdjustment.value;
+            const {fitModeAdjustment} = controls._workspacesDisplay;
+            const grid = gridState.active ? fitModeAdjustment.value : 0;
 
-                if (params[0] !== 0) {
-                    const factor = lerp(THUMBNAILS_OPACITY, 1, hover) * (1 - grid);
-                    // Not 0, which would hide the thumbnails and change the layout.
-                    params[0] = Math.max(1, Math.round(params[0] * factor));
-                }
+            if (params[0] !== 0) {
+                const factor = lerp(THUMBNAILS_OPACITY, 1, hover) * (1 - grid);
+                // Not 0, which would hide the thumbnails and change the layout.
+                params[0] = Math.max(1, Math.round(params[0] * factor));
+            }
 
-                return params;
-            };
+            return params;
         });
 
         controls._workspacesDisplay.fitModeAdjustment.connectObject('notify::value', () => {
@@ -160,12 +170,11 @@ export default class ShiftGrid extends Override {
     }
 
     disable() {
-        super.disable();
-
         const controls = this._controls;
         if (!controls)
             return;
 
+        this._injector.clear();
         this._stopPolling();
         this._hoverAdjustment.disconnectObject(this);
         this._hoverAdjustment = null;
@@ -207,7 +216,8 @@ export default class ShiftGrid extends Override {
 
         // With the buttons that add a column or a row, so the thumbnails
         // stay opaque while the pointer is on these.
-        const buttons = (this._controls._thumbnailsBox._wsmatrixGridButtons?.actors ?? [])
+        const buttons = (this._thumbnailsBox.getButtons(
+            this._controls._thumbnailsBox)?.actors ?? [])
             .filter(b => b.visible && b.width > 0);
         const actors = [...thumbnails, ...buttons];
         const x1 = Math.min(...thumbnails.map(t => t.x));

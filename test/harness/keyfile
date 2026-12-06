@@ -1,0 +1,42 @@
+[org/gnome/shell]
+enabled-extensions=['wsmatrix@martin.zurowietz.de', 'wsmtest@local']
+disable-user-extensions=false
+last-selected-power-profile='performance'
+welcome-dialog-last-shown-version='51.2'
+
+[org/gnome/shell/extensions/wsmatrix]
+num-columns=4
+num-rows=4
+show-overview-grid=true
+
+[org/gnome/desktop/interface]
+enable-animations=true
+
+[org/gnome/desktop/app-folders]
+folder-children=['System', 'Utilities', 'YaST', 'Pardus']
+
+[org/gnome/desktop/app-folders/folders/System]
+name='X-GNOME-Shell-System.directory'
+translate=true
+apps=['org.gnome.DiskUtility.desktop', 'org.gnome.Sysprof.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.tweaks.desktop']
+
+[org/gnome/desktop/app-folders/folders/Utilities]
+name='X-GNOME-Shell-Utilities.directory'
+translate=true
+apps=['org.gnome.Papers.desktop', 'org.gnome.FileRoller.desktop', 'org.gnome.Loupe.desktop']
+
+[org/gnome/desktop/app-folders/folders/YaST]
+name='suse-yast.directory'
+translate=true
+categories=['X-SuSE-YaST']
+
+[org/gnome/desktop/app-folders/folders/Pardus]
+name='X-Pardus-Apps.directory'
+translate=true
+categories=['X-Pardus-Apps']
+
+[org/gnome/mutter]
+dynamic-workspaces=false
+
+[org/gnome/desktop/wm/preferences]
+num-workspaces=16

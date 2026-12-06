@@ -1,0 +1,5 @@
+
+[org/gnome/desktop/wm/keybindings]
+switch-to-workspace-down=['<Control><Alt>Down']
+switch-to-workspace-right=['<Control><Alt>Right']
+move-to-workspace-down=['<Control><Shift><Alt>Down']
