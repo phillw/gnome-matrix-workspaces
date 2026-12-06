@@ -6,6 +6,6 @@
   "shell-version": [
     "51"
   ],
-  "url": "https://github.com/mzur/gnome-shell-wsmatrix",
-  "uuid": "wsmatrix@martin.zurowietz.de"
+  "url": "https://github.com/phillw/gnome-matrix-workspaces",
+  "uuid": "workstation-matrix@phillw.github.io"
 }

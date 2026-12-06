@@ -20,13 +20,13 @@ Zurowietz, under the same licence (GPL-3.0-or-later, see `LICENSE`).
 
 ## Install
 
-    git clone <this repository> && cd wsmatrix
+    git clone https://github.com/phillw/gnome-matrix-workspaces && cd gnome-matrix-workspaces
     tools/install.sh         # copies it to ~/.local/share/gnome-shell/extensions
     # log out and in, then enable it in the Extensions app
 
-It replaces an installed copy of the original extension, as it uses the same
-identifier; an update of the original from extensions.gnome.org would
-overwrite it again.
+It has its own identifier and settings, but does the same job as the original
+Workspace Matrix: switch that one off first. `tools/migrate-from-wsmatrix.sh`
+copies its grid over.
 
 ## Layout
 
