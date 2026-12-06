@@ -1,15 +1,32 @@
-# Workspace Matrix (local fork)
+# Workspace Matrix with workstations
 
-A heavily changed copy of the GNOME Shell extension
-[Workspace Matrix](https://github.com/mzur/gnome-shell-wsmatrix), for GNOME
-Shell 51. Workspaces are a grid; several grids ("workstations") can exist
-side by side, one of which is shown.
+A GNOME Shell extension (GNOME 51) that arranges the workspaces in a grid,
+and lets you keep several grids ("workstations") side by side, one of which
+is shown.
 
-This repository is the source. GNOME Shell loads the copy in
-`~/.local/share/gnome-shell/extensions/wsmatrix@martin.zurowietz.de`, which
-`tools/install.sh` writes. An update of the original extension from
-extensions.gnome.org would overwrite that copy; run `tools/install.sh` again
-if that happens.
+- **Grid everywhere:** in the overview, in the top bar, and for the shortcuts
+  and the switch animation, in all four directions.
+- **Workstations:** each has its own rows and columns and a name. Switch with
+  Ctrl+Alt+Tab, or in the bar at the left edge of the overview.
+- **Move things around:** drag a window or a whole desktop onto a cell of a
+  workstation's map; hold Shift in the overview for a large grid of all
+  workspaces.
+- **Settings window** for the grid, the workstations, the overview and the
+  shortcuts.
+
+This is a heavily changed fork of
+[Workspace Matrix](https://github.com/mzur/gnome-shell-wsmatrix) by Martin
+Zurowietz, under the same licence (GPL-3.0-or-later, see `LICENSE`).
+
+## Install
+
+    git clone <this repository> && cd wsmatrix
+    tools/install.sh         # copies it to ~/.local/share/gnome-shell/extensions
+    # log out and in, then enable it in the Extensions app
+
+It replaces an installed copy of the original extension, as it uses the same
+identifier; an update of the original from extensions.gnome.org would
+overwrite it again.
 
 ## Layout
 
