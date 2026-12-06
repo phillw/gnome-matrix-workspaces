@@ -6,7 +6,6 @@
     "paypal": "drmzur"
   },
   "gettext-domain": "wsmatrix",
-  "keybindings-schema": "org.gnome.shell.extensions.wsmatrix-keybindings",
   "name": "Workspace Matrix",
   "settings-schema": "org.gnome.shell.extensions.wsmatrix-settings",
   "shell-version": [

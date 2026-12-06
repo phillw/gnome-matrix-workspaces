@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {options} from '../lib/options.js';
 import {workstations} from '../lib/workstations.js';
 
 // Room above and below the grid in the panel.
@@ -62,6 +63,7 @@ export default class PanelPager {
         this._indicator = null;
 
         workstations.connectObject('changed', () => this._rebuild(), this);
+        options.connectObject('changed', () => this._rebuild(), this);
         global.workspace_manager.connectObject(
             'active-workspace-changed', () => this._sync(true), this);
         Main.layoutManager.connectObject(
@@ -75,6 +77,7 @@ export default class PanelPager {
             return;
 
         workstations.disconnectObject(this);
+        options.disconnectObject(this);
         global.workspace_manager.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         this._workspaces.forEach(w => w.disconnectObject(this));
@@ -146,7 +149,7 @@ export default class PanelPager {
             columns * (width + gap) - gap, rows * (height + gap) - gap);
 
         this._name.text = workstations.getName(workstations.current);
-        this._name.visible = workstations.count > 1;
+        this._name.visible = options.pagerShowName && workstations.count > 1;
 
         this._sync(false);
     }

@@ -69,6 +69,12 @@ export default class WorkstationsBar {
             if (name === 'showWorkstationsBar') {
                 this._updateOpacity();
                 this._updatePosition();
+            } else if (name === 'showWorkstationMaps' || name === 'mapCellSize') {
+                this._queueUpdate();
+            } else if (name === 'showGridButtons') {
+                syncGridButtons();
+                this._controls.queue_relayout();
+                this._controls._workspacesDisplay.queue_relayout();
             }
         }, this);
         controls._stateAdjustment.connectObject('notify::value',
@@ -187,9 +193,11 @@ export default class WorkstationsBar {
         button.connect('clicked', () => workstations.switchTo(index));
         box.add_child(button);
 
-        const map = new WorkstationMap(index);
-        this._maps.push(map);
-        box.add_child(map.actor);
+        if (options.showWorkstationMaps) {
+            const map = new WorkstationMap(index);
+            this._maps.push(map);
+            box.add_child(map.actor);
+        }
 
         // The workstation can be dragged to another place in the list.
         DND.makeDraggable(button, {dragActorOpacity: 220}).startGesture.connect(

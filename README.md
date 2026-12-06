@@ -20,8 +20,8 @@ if that happens.
 | `lib/options.js` | The look and feel settings as plain values |
 | `prefs.js` | The settings window (Extensions app, or `gnome-extensions prefs wsmatrix@martin.zurowietz.de`) |
 | `lib/injector.js` | The one way the extension changes methods of GNOME Shell |
-| `lib/thumbnail.js` | A workspace thumbnail with wallpaper (mini matrix and popup) |
-| `wm/` | Outside the overview: shortcuts, scroll wheel, switch animation, popup |
+| `lib/thumbnail.js` | A workspace thumbnail with wallpaper (mini matrix) |
+| `wm/` | Outside the overview: shortcuts, scroll wheel, switch animation |
 | `overview/` | The overview: large workspaces, mini matrix, Shift grid, window placement, bar of workstations |
 | `panel/pager.js` | The grid in the top bar |
 | `test/` | Headless tests |

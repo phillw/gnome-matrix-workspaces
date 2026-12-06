@@ -8,7 +8,6 @@ import * as WindowManager from 'resource:///org/gnome/shell/ui/windowManager.js'
 import {Injector} from '../lib/injector.js';
 import {workstations} from '../lib/workstations.js';
 import SwitchAnimation from './switchAnimation.js';
-import WorkspaceSwitcherPopup from './switcherPopup.js';
 
 // Shortcuts that switch to the next and previous workstation. By default
 // these are Ctrl+Alt+Tab and Ctrl+Alt+Shift+Tab, which move the keyboard
@@ -19,15 +18,6 @@ const WORKSTATION_KEYBINDINGS = {
 };
 
 const SWITCH_MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW;
-
-// Shortcuts of the popup while it stays open (see "workspace-overview-toggle").
-const POPUP_KEYBINDINGS = ['right', 'left', 'up', 'down', 'confirm'];
-
-// Settings that change how the popup looks, so an open one is closed.
-const POPUP_SETTINGS = [
-    'popup-timeout', 'scale', 'multi-monitor', 'show-thumbnails',
-    'show-workspace-names', 'enable-popup-workspace-hover',
-];
 
 const WraparoundMode = {
     NONE: 0,
@@ -49,20 +39,16 @@ const SCROLL_DIRECTIONS = new Map([
 /**
  * Everything outside of the overview: the workspaces are a grid (owned by
  * workstations.js), the shortcuts and the scroll wheel move on it in all four
- * directions, a switch is animated in its direction, and the popup shows the
- * grid.
+ * directions, and a switch is animated in its direction.
  */
 export default class WindowManagerOverride {
-    constructor(settings, keybindings) {
+    constructor(settings) {
         this._settings = settings;
-        this._keybindings = keybindings;
         this._mutterSettings = new Gio.Settings({schema_id: 'org.gnome.mutter'});
         this._injector = new Injector();
         this._switchAnimation = new SwitchAnimation();
         // Modes of the shortcuts of GNOME Shell that are handled here.
         this._savedKeybindingModes = new Map();
-        this._popupKeybindingActions = {};
-        this._popups = new Map();
         this._scrollTimeoutId = 0;
         this._sizeIdleId = 0;
     }
@@ -84,38 +70,26 @@ export default class WindowManagerOverride {
             });
         this._switchAnimation.enable();
 
-        workstations.connectObject('changed', () => this._destroyPopups(), this);
         workstations.enable(this._settings);
 
         this._settings.connectObject(
             'changed::num-rows', () => this._onSizeChanged(),
             'changed::num-columns', () => this._onSizeChanged(),
-            ...POPUP_SETTINGS.flatMap(
-                key => [`changed::${key}`, () => this._destroyPopups()]),
             this);
 
         this._notifyWorkspaces();
 
-        wm.addKeybinding(
-            'workspace-overview-toggle',
-            this._keybindings,
-            Meta.KeyBindingFlags.NONE,
-            Shell.ActionMode.NORMAL,
-            () => this._showPopup(true));
     }
 
     disable() {
         const wm = Main.wm;
 
-        this._destroyPopups();
         if (this._sizeIdleId) {
             GLib.source_remove(this._sizeIdleId);
             this._sizeIdleId = 0;
         }
-        wm.removeKeybinding('workspace-overview-toggle');
         this._settings.disconnectObject(this);
 
-        workstations.disconnectObject(this);
         workstations.disable();
         global.workspace_manager.override_workspace_layout(
             Meta.DisplayCorner.TOPLEFT, false, 1, -1);
@@ -227,7 +201,7 @@ export default class WindowManagerOverride {
     /**
      * Handles a shortcut that switches the workspace or moves a window to
      * another one. Like the method of GNOME Shell, but in all four
-     * directions and with the popup of this extension.
+     * directions and without its popup (the top bar shows the grid).
      *
      * @param {Meta.Window?} window - the focused window
      * @param {string} name - the name of the shortcut, e.g.
@@ -262,13 +236,10 @@ export default class WindowManagerOverride {
         if (!workspace)
             return;
 
-        if (action === 'switch') {
+        if (action === 'switch')
             Main.wm.actionMoveWorkspace(workspace);
-            this._showPopup(false);
-        } else {
-            this._showPopup(false);
+        else
             Main.wm.actionMoveWindow(window, workspace);
-        }
     }
 
     moveInDirection(direction) {
@@ -310,98 +281,5 @@ export default class WindowManagerOverride {
         column = (column + columns) % columns;
         row = (row + rows) % rows;
         return manager.get_workspace_by_index(row * columns + column) ?? active;
-    }
-
-    _getMonitors() {
-        return this._settings.get_boolean('multi-monitor')
-            ? Main.layoutManager.monitors
-            : [Main.layoutManager.primaryMonitor];
-    }
-
-    _addPopupKeybindings() {
-        for (const name of POPUP_KEYBINDINGS) {
-            this._popupKeybindingActions[name] = Main.wm.addKeybinding(
-                `workspace-overview-${name}`,
-                this._keybindings,
-                Meta.KeyBindingFlags.NONE,
-                Shell.ActionMode.POPUP,
-                () => null);
-        }
-    }
-
-    _removePopupKeybindings() {
-        for (const name of POPUP_KEYBINDINGS)
-            Main.wm.removeKeybinding(`workspace-overview-${name}`);
-        this._popupKeybindingActions = {};
-    }
-
-    // toggle: the popup stays open until it is confirmed.
-    _showPopup(toggle) {
-        if (Main.overview.visible || !this._settings.get_boolean('show-popup'))
-            return;
-
-        const wm = Main.wm;
-        const {primaryIndex} = Main.layoutManager;
-        const hadPopups = this._popups.size > 0;
-
-        if (toggle && !hadPopups)
-            this._addPopupKeybindings();
-
-        for (const monitor of this._getMonitors()) {
-            if (!monitor)
-                continue;
-
-            const monitorIndex = monitor.index;
-            const existing = this._popups.get(monitorIndex);
-            if (existing) {
-                if (monitorIndex === primaryIndex)
-                    existing.resetTimeout();
-                continue;
-            }
-
-            const popup = new WorkspaceSwitcherPopup({
-                monitorIndex,
-                toggle,
-                scale: this._settings.get_double('scale'),
-                showThumbnails: this._settings.get_boolean('show-thumbnails'),
-                showWorkspaceNames: this._settings.get_boolean('show-workspace-names'),
-                popupTimeout: this._settings.get_int('popup-timeout'),
-                enablePopupWorkspaceHover:
-                    this._settings.get_boolean('enable-popup-workspace-hover'),
-                keybindingActions: this._popupKeybindingActions,
-            }, this);
-            this._popups.set(monitorIndex, popup);
-            wm.blockWorkspaceUpdates();
-
-            popup.connect('destroy', () => {
-                wm.unblockWorkspaceUpdates();
-                this._popups.delete(monitorIndex);
-                if (monitorIndex === primaryIndex) {
-                    wm._workspaceSwitcherPopup = null;
-                    wm._isWorkspacePrepended = false;
-                }
-                if (toggle && this._popups.size === 0)
-                    this._removePopupKeybindings();
-            });
-
-            // The popup expects the modifiers of a shortcut, not the state of
-            // an event. On Wayland that state includes caps lock and num
-            // lock, which would keep the popup open until these are released.
-            const event = Clutter.get_current_event();
-            const mask = Clutter.ModifierType.MODIFIER_MASK &
-                ~Clutter.ModifierType.LOCK_MASK & ~Clutter.ModifierType.MOD2_MASK;
-            if (!popup.showToggle(event ? event.get_state() & mask : 0, toggle)) {
-                popup.destroy();
-                continue;
-            }
-
-            // GNOME Shell closes this one when another popup opens.
-            if (monitorIndex === primaryIndex)
-                wm._workspaceSwitcherPopup = popup;
-        }
-    }
-
-    _destroyPopups() {
-        [...this._popups.values()].forEach(popup => popup.destroy());
     }
 }

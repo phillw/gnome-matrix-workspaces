@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -6,6 +7,23 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 // GNOME creates at most this many workspaces, for all workstations together.
 const MAX_WORKSPACES = 36;
 const MAX_NAME_LENGTH = 12;
+
+// The shortcuts are those of GNOME itself (also in Settings > Keyboard). The
+// extension changes what they do, not which keys they are.
+const WM_KEYBINDINGS_SCHEMA = 'org.gnome.desktop.wm.keybindings';
+const DIRECTIONS = ['left', 'right', 'up', 'down'];
+
+// Keys that are part of a shortcut, but not one on their own.
+const MODIFIER_KEYS = new Set([
+    'Shift_L', 'Shift_R', 'Control_L', 'Control_R', 'Alt_L', 'Alt_R',
+    'Meta_L', 'Meta_R', 'Super_L', 'Super_R', 'Hyper_L', 'Hyper_R',
+    'ISO_Level3_Shift', 'ISO_Level5_Shift', 'Caps_Lock', 'Num_Lock',
+].map(name => Gdk[`KEY_${name}`]));
+
+const _getAcceleratorLabel = function (accelerator) {
+    const [ok, key, modifiers] = Gtk.accelerator_parse(accelerator);
+    return ok ? Gtk.accelerator_get_label(key, modifiers) : accelerator;
+}
 
 const WRAPAROUND_MODES = [
     ['None', 'Stop at the edge of the grid'],
@@ -24,13 +42,15 @@ export default class Prefs extends ExtensionPreferences {
         this._settings = this.getSettings();
         // Keep the settings alive as long as the window.
         window._settings = this._settings;
+        this._wmKeybindings = new Gio.Settings({schema_id: WM_KEYBINDINGS_SCHEMA});
+        window._wmKeybindings = this._wmKeybindings;
         window.set_search_enabled(true);
         window.set_default_size(720, 760);
 
         window.add(this._createGridPage());
         window.add(this._createWorkstationsPage());
         window.add(this._createOverviewPage());
-        window.add(this._createPopupPage());
+        window.add(this._createShortcutsPage());
     }
 
     // --- pages
@@ -61,6 +81,10 @@ export default class Prefs extends ExtensionPreferences {
         group.add(this._switchRow('show-panel-pager', 'Grid in the top bar',
             'Shows the grid of the current workstation instead of the workspace dots. ' +
             'A click on a cell switches to that workspace.'));
+        const name = this._switchRow('pager-show-name', 'Name of the workstation',
+            'Next to the grid, when there is more than one workstation');
+        group.add(name);
+        this._settings.bind('show-panel-pager', name, 'sensitive', Gio.SettingsBindFlags.GET);
 
         return page;
     }
@@ -88,17 +112,33 @@ export default class Prefs extends ExtensionPreferences {
 
         group = new Adw.PreferencesGroup({title: 'In the overview'});
         page.add(group);
-        group.add(this._switchRow('show-workstations-bar', 'Bar of the workstations',
-            'At the left edge, with a map of each workstation. ' +
-            'Drop a window or a desktop on a cell to move it there.'));
-        group.add(this._switchRow('enable-reorder', 'Drag to reorder',
+        const bar = this._switchRow('show-workstations-bar', 'Bar of the workstations',
+            'At the left edge. A click on a name switches to that workstation.');
+        group.add(bar);
+        const maps = this._switchRow('show-workstation-maps', 'Maps of the desktops',
+            'A cell for each desktop of a workstation. ' +
+            'Drop a window or a desktop on a cell to move it there.');
+        group.add(maps);
+        const size = this._spinRow('map-cell-size', 'Size of the cells', null, 8, 40);
+        group.add(size);
+        const reorder = this._switchRow('enable-reorder', 'Drag to reorder',
             'Drag a workspace of the mini matrix onto another one to swap them, ' +
-            'and a workstation by its name to another place in the bar'));
+            'and a workstation by its name to another place in the bar');
+        group.add(reorder);
+        this._settings.bind('show-workstations-bar', maps, 'sensitive', Gio.SettingsBindFlags.GET);
+        const syncSize = () => {
+            size.sensitive = this._settings.get_boolean('show-workstations-bar') &&
+                this._settings.get_boolean('show-workstation-maps');
+        };
+        this._settings.connect('changed::show-workstations-bar', syncSize);
+        this._settings.connect('changed::show-workstation-maps', syncSize);
+        syncSize();
 
-        group = new Adw.PreferencesGroup({title: 'Shortcuts'});
+        group = new Adw.PreferencesGroup({title: 'Switching'});
         page.add(group);
-        group.add(this._infoRow('Next workstation', 'Ctrl+Alt+Tab'));
-        group.add(this._infoRow('Previous workstation', 'Ctrl+Alt+Shift+Tab'));
+        group.add(this._switchRow('workstation-wraparound', 'Continue after the last one',
+            'The shortcut for the next workstation goes from the last one to the first one, ' +
+            'and the other way round'));
 
         return page;
     }
@@ -130,6 +170,9 @@ export default class Prefs extends ExtensionPreferences {
         group.add(this._spinRow('thumbnails-opacity', 'Opacity while the pointer is elsewhere',
             'The mini matrix at the top is fully visible while the pointer is on it',
             0.1, 1, 0.05, 2));
+        group.add(this._switchRow('show-grid-buttons', 'Buttons for rows and columns',
+            'Add and remove rows and columns next to the mini matrix and the Shift grid. ' +
+            'Without them the grid is resized on the page “Grid”.'));
 
         group = new Adw.PreferencesGroup({title: 'Shift grid'});
         sections.push(group);
@@ -151,30 +194,39 @@ export default class Prefs extends ExtensionPreferences {
         return page;
     }
 
-    _createPopupPage() {
+    _createShortcutsPage() {
         const page = new Adw.PreferencesPage({
-            title: 'Popup',
-            icon_name: 'preferences-desktop-display-symbolic',
+            title: 'Shortcuts',
+            icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
         });
 
         let group = new Adw.PreferencesGroup({
-            description: 'A popup that shows the grid while the workspace is switched ' +
-                'with the keyboard outside of the overview.',
+            title: 'Workstations',
+            description: 'Click a shortcut to change it. These are shortcuts of GNOME ' +
+                'itself, so a change also shows in Settings › Keyboard. Without this ' +
+                'extension the two below move the keyboard focus to the top bar.',
         });
         page.add(group);
-        group.add(this._switchRow('show-popup', 'Show the popup'));
+        group.add(this._shortcutRow('switch-panels', 'Next workstation'));
+        group.add(this._shortcutRow('switch-panels-backward', 'Previous workstation'));
 
-        group = new Adw.PreferencesGroup({title: 'Appearance'});
+        group = new Adw.PreferencesGroup({title: 'Switch to the workspace'});
         page.add(group);
-        this._settings.bind('show-popup', group, 'sensitive', Gio.SettingsBindFlags.GET);
-        group.add(this._spinRow('popup-timeout', 'Time to stay open (ms)',
-            '0 keeps it open until the modifier keys are released', 0, 5000, 50));
-        group.add(this._spinRow('scale', 'Size', 'Relative to the monitor', 0.01, 1, 0.01, 2));
-        group.add(this._switchRow('show-thumbnails', 'Workspace thumbnails'));
-        group.add(this._switchRow('show-workspace-names', 'Workspace names'));
-        group.add(this._switchRow('enable-popup-workspace-hover', 'Select with the pointer',
-            'Switches to the workspace below the pointer'));
-        group.add(this._switchRow('multi-monitor', 'On all monitors'));
+        for (const direction of DIRECTIONS) {
+            group.add(this._shortcutRow(`switch-to-workspace-${direction}`,
+                direction === 'up' || direction === 'down'
+                    ? `${direction === 'up' ? 'Above' : 'Below'}`
+                    : `On the ${direction}`));
+        }
+
+        group = new Adw.PreferencesGroup({title: 'Move the window to the workspace'});
+        page.add(group);
+        for (const direction of DIRECTIONS) {
+            group.add(this._shortcutRow(`move-to-workspace-${direction}`,
+                direction === 'up' || direction === 'down'
+                    ? `${direction === 'up' ? 'Above' : 'Below'}`
+                    : `On the ${direction}`));
+        }
 
         return page;
     }
@@ -302,13 +354,93 @@ export default class Prefs extends ExtensionPreferences {
         return row;
     }
 
-    _infoRow(title, text) {
-        const row = new Adw.ActionRow({title});
-        row.add_suffix(new Gtk.Label({
-            label: text,
+    // A shortcut of GNOME: shows it, a click asks for a new one.
+    _shortcutRow(key, title) {
+        const settings = this._wmKeybindings;
+        const row = new Adw.ActionRow({title, activatable: true});
+        const label = new Gtk.Label({
             css_classes: ['dim-label'],
             valign: Gtk.Align.CENTER,
-        }));
+            wrap: true,
+            justify: Gtk.Justification.RIGHT,
+        });
+        const reset = new Gtk.Button({
+            icon_name: 'edit-undo-symbolic',
+            tooltip_text: 'Back to the shortcut of GNOME',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        row.add_suffix(label);
+        row.add_suffix(reset);
+
+        const update = () => {
+            label.label = settings.get_strv(key)
+                .map(_getAcceleratorLabel).join(',  ') || 'Disabled';
+            reset.visible = settings.get_user_value(key) !== null;
+        };
+        settings.connect(`changed::${key}`, update);
+        update();
+
+        reset.connect('clicked', () => settings.reset(key));
+        row.connect('activated', () => this._editShortcut(row, key, title));
         return row;
+    }
+
+    _editShortcut(row, key, title) {
+        const settings = this._wmKeybindings;
+        const window = row.get_root();
+        const status = new Adw.StatusPage({
+            title: 'Press the new shortcut',
+            description: 'Esc cancels, Backspace switches the shortcut off.\n' +
+                'A shortcut that is in use elsewhere has to be switched off there first.',
+            focusable: true,
+        });
+        const view = new Adw.ToolbarView({content: status});
+        view.add_top_bar(new Adw.HeaderBar());
+        const dialog = new Adw.Dialog({
+            title,
+            content_width: 440,
+            child: view,
+            focus_widget: status,
+        });
+
+        const controller = new Gtk.EventControllerKey({
+            propagation_phase: Gtk.PropagationPhase.CAPTURE,
+        });
+        controller.connect('key-pressed', (_controller, keyval, _keycode, state) => {
+            if (MODIFIER_KEYS.has(keyval))
+                return Gdk.EVENT_STOP;
+
+            const modifiers = state & Gtk.accelerator_get_default_mod_mask();
+            if (modifiers === 0 && keyval === Gdk.KEY_Escape) {
+                dialog.close();
+                return Gdk.EVENT_STOP;
+            }
+            if (modifiers === 0 && keyval === Gdk.KEY_BackSpace) {
+                settings.set_strv(key, []);
+                dialog.close();
+                return Gdk.EVENT_STOP;
+            }
+
+            // The key without Shift: <Shift>Tab, not ISO_Left_Tab.
+            let symbol = Gdk.keyval_to_lower(keyval);
+            if (symbol === Gdk.KEY_ISO_Left_Tab)
+                symbol = Gdk.KEY_Tab;
+            const functionKey = symbol >= Gdk.KEY_F1 && symbol <= Gdk.KEY_F35;
+            if ((modifiers & ~Gdk.ModifierType.SHIFT_MASK) === 0 && !functionKey ||
+                !Gtk.accelerator_valid(symbol, modifiers)) {
+                status.description = 'A shortcut needs Ctrl, Alt or Super.\n' +
+                    'Esc cancels, Backspace switches the shortcut off.';
+                return Gdk.EVENT_STOP;
+            }
+
+            settings.set_strv(key, [Gtk.accelerator_name(symbol, modifiers)]);
+            dialog.close();
+            return Gdk.EVENT_STOP;
+        });
+        // On the window: the keys arrive there wherever the focus is.
+        window.add_controller(controller);
+        dialog.connect('closed', () => window.remove_controller(controller));
+        dialog.present(window);
     }
 }

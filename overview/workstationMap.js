@@ -3,9 +3,9 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {options} from '../lib/options.js';
 import {isWorkspaceEmpty, workstations} from '../lib/workstations.js';
 
-const CELL_HEIGHT = 14;
 const CELL_GAP = 3;
 // The cells have the shape of the monitor, within these limits.
 const CELL_MIN_ASPECT = 1.4;
@@ -46,7 +46,7 @@ export class WorkstationMap {
         const aspect = monitor
             ? Math.clamp(monitor.width / monitor.height, CELL_MIN_ASPECT, CELL_MAX_ASPECT)
             : CELL_MIN_ASPECT;
-        const height = CELL_HEIGHT * scaleFactor;
+        const height = options.mapCellSize * scaleFactor;
         const width = Math.round(height * aspect);
         const gap = CELL_GAP * scaleFactor;
 

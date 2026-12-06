@@ -7,7 +7,6 @@ import WindowManagerOverride from './wm/windowManager.js';
 export default class WsmatrixExtension extends Extension {
     enable() {
         const settings = this.getSettings();
-        const keybindings = this.getSettings(this.metadata['keybindings-schema']);
 
         // In this order: the window manager part owns the workstations that
         // the other two show.
@@ -16,7 +15,7 @@ export default class WsmatrixExtension extends Extension {
             options.enable(settings);
             this._pager = new PanelPager();
             for (const part of [
-                new WindowManagerOverride(settings, keybindings),
+                new WindowManagerOverride(settings),
                 new OverviewManager(settings),
             ]) {
                 this._parts.push(part);

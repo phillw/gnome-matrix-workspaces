@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import {options} from '../lib/options.js';
 import {workstations} from '../lib/workstations.js';
 
 // Buttons at the right and at the bottom edge of a grid of workspaces (the
@@ -62,10 +63,11 @@ export class GridButtons {
     }
 
     sync() {
-        this.addColumn.visible = workstations.canAddColumn();
-        this.removeColumn.visible = workstations.canRemoveColumn();
-        this.addRow.visible = workstations.canAddRow();
-        this.removeRow.visible = workstations.canRemoveRow();
+        const shown = options.showGridButtons;
+        this.addColumn.visible = shown && workstations.canAddColumn();
+        this.removeColumn.visible = shown && workstations.canRemoveColumn();
+        this.addRow.visible = shown && workstations.canAddRow();
+        this.removeRow.visible = shown && workstations.canRemoveRow();
     }
 
     set opacity(opacity) {
@@ -76,6 +78,9 @@ export class GridButtons {
 
     // Room that the buttons need next to the grid.
     getSize(gap) {
+        if (!options.showGridButtons)
+            return 0;
+
         const [, size] = this.addColumn.get_preferred_width(-1);
         return size + gap;
     }

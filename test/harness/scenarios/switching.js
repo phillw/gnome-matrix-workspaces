@@ -1,5 +1,5 @@
 // Switching the workspace outside of the overview: the direction of the
-// animation, the shortcuts, the scroll wheel, the popup, workstations.
+// animation, the shortcuts, the scroll wheel, workstations.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
@@ -77,20 +77,11 @@ export default async function (t) {
     check('wraparound within the row', active(), 0);
     settings.set_enum('wraparound-mode', 0);
 
-    // The popup.
-    settings.set_boolean('show-popup', true);
-    settings.set_int('popup-timeout', 1200);
-    await sleep(200);
+    // GNOME Shell's popup with the row of workspaces is not shown.
     await t.press(Clutter.KEY_Down, CTRL_ALT); await sleep(150);
-    const popup = Main.wm._workspaceSwitcherPopup;
-    check('popup is shown', !!popup && popup.visible);
-    check('popup shows the grid', popup?._items.length, 16);
-    await t.shot('popup');
-    await sleep(2000);
-    check('popup closes after its time', Main.wm._workspaceSwitcherPopup, null);
-    check('switched with the popup', active(), 4);
-    check('workspace updates allowed after the popup', Main.wm._blockCount ?? 0, 0);
-    settings.set_boolean('show-popup', false);
+    check('no popup', Main.wm._workspaceSwitcherPopup ?? null, null);
+    await sleep(700);
+    check('switched down', active(), 4);
 
     // Workstations: a switch to another one slides down, back slides up.
     workstations.add(); await sleep(1000);

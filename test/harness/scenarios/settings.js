@@ -27,12 +27,28 @@ export default async function (t) {
     // The other pages, by their tabs at the top of the window.
     if (window) {
         const rect = window.get_frame_rect();
-        const tabs = ['workstations', 'overview', 'popup'];
+        const tabs = ['workstations', 'overview', 'shortcuts'];
         for (let k = 0; k < tabs.length; k++) {
             await t.click(rect.x + rect.width / 2 + (k - 0.5) * 130, rect.y + 24);
             await sleep(900);
             await t.shot(`prefs-${tabs[k]}`);
         }
+        // A click on a shortcut asks for a new one.
+        const {default: Clutter} = await import('gi://Clutter');
+        const keys = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.keybindings'});
+        await t.click(rect.x + rect.width / 2, rect.y + 188);
+        await sleep(1500);
+        await t.shot('prefs-shortcut-dialog');
+        await t.press(Clutter.KEY_y, [Clutter.KEY_Control_L, Clutter.KEY_Alt_L]);
+        await sleep(800);
+        check('a shortcut is changed in the window',
+            keys.get_strv('switch-panels'), ['<Control><Alt>y']);
+        await t.shot('prefs-shortcut-changed');
+        await t.press(Clutter.KEY_y, [Clutter.KEY_Control_L, Clutter.KEY_Alt_L]);
+        await sleep(1200);
+        check('and switches the workstation', workstations.current, 1);
+        workstations.switchTo(0); await sleep(1200);
+        keys.reset('switch-panels');
         window.delete(global.get_current_time());
         await sleep(500);
     }
@@ -109,5 +125,42 @@ export default async function (t) {
         [workstations.count, workstations.rows, workstations.columns, t.names()],
         [2, 2, 3, 'Work,2']);
     await t.shot('renamed');
+
+    // --- the smaller options
+    const entry = () => bar().get_children()[0].get_first_child();
+    const map = () => entry().get_children().find(a => a.style_class === 'wsmatrix-map');
+    check('maps are shown by default', !!map(), true);
+    const cell = () => map().get_first_child().height;
+    check('size of the cells', cell(), 14);
+    settings.set_int('map-cell-size', 24); await sleep(500);
+    check('cells can be larger', cell(), 24);
+    settings.set_boolean('show-workstation-maps', false); await sleep(500);
+    check('maps can be switched off', !!map(), false);
+    settings.set_boolean('show-workstation-maps', true);
+    settings.set_int('map-cell-size', 14); await sleep(500);
+    check('and on again', [!!map(), cell()], [true, 14]);
+
+    const buttons = () => controls._thumbnailsBox.get_children()
+        .filter(a => a.style_class?.includes('wsmatrix-grid-button') && a.visible).length;
+    check('buttons for rows and columns', buttons() > 0, true);
+    settings.set_boolean('show-grid-buttons', false); await sleep(500);
+    check('can be switched off', buttons(), 0);
+    await t.shot('no-buttons');
+    settings.set_boolean('show-grid-buttons', true); await sleep(500);
+    check('and on again', buttons() > 0, true);
+
+    const pagerName = () => Main.panel.statusArea.activities.get_first_child().get_last_child();
+    settings.set_boolean('pager-show-name', false); await sleep(300);
+    check('name in the top bar can be switched off', pagerName().visible, false);
+    settings.set_boolean('pager-show-name', true); await sleep(300);
+    check('and on again', pagerName().visible, true);
     Main.overview.hide(); await sleep(800);
+
+    workstations.switchBy(-1); await sleep(1200);
+    check('before the first workstation comes the last one', workstations.current, 1);
+    settings.set_boolean('workstation-wraparound', false); await sleep(200);
+    workstations.switchBy(1); await sleep(1200);
+    check('not without the wraparound', workstations.current, 1);
+    workstations.switchBy(-1); await sleep(1200);
+    check('back', workstations.current, 0);
 }
