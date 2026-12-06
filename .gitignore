@@ -1,0 +1,4 @@
+schemas/gschemas.compiled
+backups/
+node_modules/
+.test/

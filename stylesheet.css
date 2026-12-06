@@ -1,0 +1,85 @@
+.item-box:selected {
+    background-color: -st-accent-color;
+}
+
+.wsmatrix-grid-button {
+    width: 22px;
+    height: 22px;
+    border-radius: 99px;
+    font-weight: bold;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.wsmatrix-grid-button.large {
+    width: 36px;
+    height: 36px;
+    font-size: 14pt;
+}
+
+.wsmatrix-grid-button:hover {
+    background-color: -st-accent-color;
+}
+
+.wsmatrix-workstations {
+    spacing: 8px;
+    padding: 10px 8px;
+    border-radius: 0 18px 18px 0;
+    background-color: rgba(30, 30, 30, 0.75);
+}
+
+.wsmatrix-workstation {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-weight: bold;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.wsmatrix-workstation:hover,
+.wsmatrix-workstation.drop {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+.wsmatrix-workstation.current {
+    background-color: -st-accent-color;
+}
+
+.wsmatrix-workstation-remove {
+    width: 18px;
+    height: 18px;
+    border-radius: 99px;
+    font-size: 9pt;
+    color: white;
+    background-color: rgba(200, 50, 50, 0.95);
+}
+
+.wsmatrix-swap-target {
+    border: 3px solid -st-accent-color;
+    border-radius: 6px;
+    background-color: st-transparentize(-st-accent-color, 0.7);
+}
+
+.wsmatrix-pager {
+    spacing: 7px;
+}
+
+.wsmatrix-pager-name {
+    font-weight: bold;
+    font-size: 0.9em;
+}
+
+.wsmatrix-pager-cell {
+    border-radius: 1px;
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+.wsmatrix-pager-cell.occupied {
+    background-color: rgba(255, 255, 255, 0.50);
+}
+
+.wsmatrix-pager-indicator {
+    border-radius: 1px;
+    background-color: white;
+}
