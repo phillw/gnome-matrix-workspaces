@@ -10,6 +10,7 @@ num-rows=4
 show-overview-grid=true
 
 [org/gnome/desktop/interface]
+enable-hot-corners=false
 enable-animations=true
 
 [org/gnome/desktop/app-folders]

@@ -64,8 +64,7 @@ export default async function (t) {
     await scroll(Clutter.ScrollDirection.UP);
     check('scroll up goes one row up', active(), 5);
     await t.glide(1900, 900, 100);
-    // The pointer may have opened the overview at the hot corner.
-    Main.overview.hide(); await sleep(800);
+    check('overview is closed', Main.overview.visible, false);
 
     // Wraparound.
     const settings = t.settings();

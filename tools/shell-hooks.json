@@ -1,0 +1,1053 @@
+{
+  "reviewed": "GNOME Shell 51.2",
+  "hooks": [
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "_init",
+      "kind": "wrap",
+      "by": "wm/switchAnimation.js",
+      "hash": "b34234321c3f36bb"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "progress",
+      "kind": "wrap",
+      "by": "wm/switchAnimation.js",
+      "hash": "10de2c991afa6901"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "_getWorkspaceGroupProgress",
+      "kind": "wrap",
+      "by": "wm/switchAnimation.js",
+      "hash": "d9ae3495ed287567"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "getWorkspaceProgress",
+      "kind": "use",
+      "by": "wm/switchAnimation.js",
+      "hash": "d20351acd9025e3a"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "_workspaceGroups",
+      "kind": "use",
+      "by": "wm/switchAnimation.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "_container",
+      "kind": "use",
+      "by": "wm/switchAnimation.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "MonitorGroup",
+      "member": "_monitor",
+      "kind": "use",
+      "by": "wm/switchAnimation.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "WorkspaceAnimationController",
+      "member": "_prepareWorkspaceSwitch",
+      "kind": "wrap",
+      "by": "wm/switchAnimation.js",
+      "hash": "d7f4b0c746425090"
+    },
+    {
+      "file": "ui/workspaceAnimation.js",
+      "class": "WorkspaceAnimationController",
+      "member": "animateSwitch",
+      "kind": "wrap",
+      "by": "wm/switchAnimation.js",
+      "hash": "d88f6f7217f48038"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "handleWorkspaceScroll",
+      "kind": "replace",
+      "by": "wm/windowManager.js",
+      "hash": "cebdf7564e4890df"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "_showWorkspaceSwitcher",
+      "kind": "replace",
+      "by": "wm/windowManager.js",
+      "hash": "5766af9058874551"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "setCustomKeybindingHandler",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "c02a815332b61a3f"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "_allowedKeybindings",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "_startA11ySwitcher",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "b618bec23420577f"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "_canScroll",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "actionMoveWorkspace",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "d54414bee6c9b1b8"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "actionMoveWindow",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "f50272251a79ac86"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "blockWorkspaceUpdates",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "694b120d59270ccd"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "unblockWorkspaceUpdates",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "3980b4a20ab5bd15"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "_workspaceSwitcherPopup",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "_isWorkspacePrepended",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "addKeybinding",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "a94b97e50c0a0f04"
+    },
+    {
+      "file": "ui/windowManager.js",
+      "class": "WindowManager",
+      "member": "removeKeybinding",
+      "kind": "use",
+      "by": "wm/windowManager.js",
+      "hash": "09439af6a494eac3"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "show",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "df8cc8e4b3596505"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_showImmediately",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "72164719193a75f8"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_initialSelection",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "df1ab9d2b89b9068"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_next",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "ac30b1f6e414bf84"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_previous",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "459816dd2d10de5b"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_select",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "296bbe272c37448f"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_itemEnteredHandler",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "ca352e9c9ba813d8"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_resetNoModsTimeout",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "a488ffdb05f52b2a"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_keyPressHandler",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "d39f0cd5fed4203f"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_finish",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "6d6c0bbe7cae0413"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_onDestroy",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "8c28e940daae3e0f"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "fadeAndDestroy",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "11bb2cbb0ff2c1ca"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_disableHover",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "28cc2831320ed6aa"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_switcherList",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/switcherPopup.js",
+      "class": "SwitcherPopup",
+      "member": "_items",
+      "kind": "use",
+      "by": "wm/switcherPopup.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_getFirstFitAllWorkspaceBox",
+      "kind": "replace",
+      "by": "overview/workspacesView.js",
+      "hash": "9da671c988e5bb2f"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "vfunc_allocate",
+      "kind": "replace",
+      "by": "overview/workspacesView.js",
+      "hash": "a6e97b5fa7f4488d"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_scrollToActive",
+      "kind": "wrap",
+      "by": "overview/workspacesView.js",
+      "hash": "a8ce4e258ebb8031"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_updateVisibility",
+      "kind": "wrap",
+      "by": "overview/workspacesView.js",
+      "hash": "3e9b0f0b6a034392"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_updateWorkspacesState",
+      "kind": "wrap",
+      "by": "overview/workspacesView.js",
+      "hash": "99c40ec1a2516887"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_getInitialBoxes",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "686c862df2f44d3c"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_getSpacing",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "21e65bd55b8845da"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_getFirstFitSingleWorkspaceBox",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e337e11ca7af732d"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_workspaces",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_fitModeAdjustment",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_scrollAdjustment",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_animating",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_gestureActive",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesView",
+      "member": "_monitorIndex",
+      "kind": "use",
+      "by": "overview/workspacesView.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "SecondaryMonitorDisplay",
+      "member": "_getWorkspacesBoxForState",
+      "kind": "wrap",
+      "by": "overview/controlsLayout.js",
+      "hash": "b2ba506b6563986a"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesDisplay",
+      "member": "_workspacesViews",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesDisplay",
+      "member": "fitModeAdjustment",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "4fc0cc6b151a5cab"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesDisplay",
+      "member": "_updateWorkspacesViews",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "4312900662083e89"
+    },
+    {
+      "file": "ui/workspacesView.js",
+      "class": "WorkspacesDisplay",
+      "member": "_scrollAdjustment",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "WorkspaceLayout",
+      "member": "_getWindowSlots",
+      "kind": "wrap",
+      "by": "overview/workspacesView.js",
+      "hash": "863b9e2968f74903"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "WorkspaceLayout",
+      "member": "vfunc_allocate",
+      "kind": "wrap",
+      "by": "overview/workspacesView.js",
+      "hash": "9c9ca76cd4122002"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "WorkspaceLayout",
+      "member": "_overviewAdjustment",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "WorkspaceLayout",
+      "member": "_needsLayout",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "_addWindowClone",
+      "kind": "wrap",
+      "by": "overview/windowPlacement.js",
+      "hash": "26c174a96a80fadc"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "handleDragOver",
+      "kind": "wrap",
+      "by": "overview/windowPlacement.js",
+      "hash": "5359efebad07845c"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "acceptDrop",
+      "kind": "wrap",
+      "by": "overview/windowPlacement.js",
+      "hash": "7115908059579688"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "_isMyWindow",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "02f9531128952e4d"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "_container",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "_windows",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "stateAdjustment",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "dfecbd98e1183fe7"
+    },
+    {
+      "file": "ui/workspace.js",
+      "class": "Workspace",
+      "member": "monitorIndex",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "addThumbnails",
+      "kind": "replace",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "b91578397f72cc32"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_activateThumbnailAtPoint",
+      "kind": "replace",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "4b1d6421de571907"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "handleDragOver",
+      "kind": "replace",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "16c681f7790a8936"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "vfunc_get_preferred_height",
+      "kind": "replace",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "be25d6c1266912ea"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "vfunc_get_preferred_width",
+      "kind": "replace",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "5e6fcb9a8d9535bf"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "vfunc_allocate",
+      "kind": "replace",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "20cce4a07f8c7797"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "acceptDrop",
+      "kind": "wrap",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "c078d5233e5e06fb"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_thumbnails",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_porthole",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_monitorIndex",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_shouldShow",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_spliceIndex",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_haveNewThumbnails",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_stateCounts",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_queueUpdateStates",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "f22fddb69c04cb09"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_indicator",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_dropWorkspace",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_dropPlaceholderPos",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_dropPlaceholder",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_dropPlaceholderLater",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_maxThumbnailScale",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_expandFraction",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_targetScale",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_scale",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_pendingScaleUpdate",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_scrollAdjustment",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_destroyThumbnails",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "6f036a5573432d31"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "ThumbnailsBox",
+      "member": "_createThumbnails",
+      "kind": "use",
+      "by": "overview/thumbnailsBox.js",
+      "hash": "e165033a24ae8395"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "_init",
+      "kind": "wrap",
+      "by": "lib/thumbnail.js",
+      "hash": "5e91dd39d0701763"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "_addWindowClone",
+      "kind": "wrap",
+      "by": "lib/thumbnail.js",
+      "hash": "6402e1a4b87f755d"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "syncStacking",
+      "kind": "wrap",
+      "by": "lib/thumbnail.js",
+      "hash": "93f1687b8b03047b"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "handleDragOverInternal",
+      "kind": "wrap",
+      "by": "lib/thumbnail.js",
+      "hash": "6b291dd22aad9fe4"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "_contents",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "_viewport",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "_windows",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "_isMyWindow",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "3b21168931b79b6e"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "setPorthole",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "be75d3ceda85fd89"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "setScale",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "6d17700c1d3bffc3"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "activate",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "27d25b9cd8962b07"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WorkspaceThumbnail",
+      "member": "metaWorkspace",
+      "kind": "use",
+      "by": "lib/thumbnail.js overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WindowClone",
+      "member": "_onPositionChanged",
+      "kind": "use",
+      "by": "lib/thumbnail.js",
+      "hash": "d9307e08ff180bd7"
+    },
+    {
+      "file": "ui/workspaceThumbnail.js",
+      "class": "WindowClone",
+      "member": "_draggable",
+      "kind": "use",
+      "by": "lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManagerLayout",
+      "member": "_computeWorkspacesBoxForState",
+      "kind": "wrap",
+      "by": "overview/controlsLayout.js",
+      "hash": "8e05f25ecc836490"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_getThumbnailsBoxParams",
+      "kind": "wrap",
+      "by": "overview/shiftGrid.js",
+      "hash": "1fcdb97a1f404175"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_updateThumbnailsBox",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "b76ac87b8558be5f"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_update",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "9213cb028ff38e4f"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_stateAdjustment",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_workspacesDisplay",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_thumbnailsBox",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_searchController",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_searchEntry",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "_searchEntryBin",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/overviewControls.js",
+      "class": "ControlsManager",
+      "member": "dash",
+      "kind": "use",
+      "by": "overview/*",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragActorMaxSize",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragOffsetX",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragOffsetY",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragOrigParent",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragOrigX",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragOrigY",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "_dragActor",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "e3b0c44298fc1c14"
+    },
+    {
+      "file": "ui/dnd.js",
+      "class": "_Draggable",
+      "member": "startGesture",
+      "kind": "use",
+      "by": "overview/* lib/thumbnail.js",
+      "hash": "5c4b583a50200b1c"
+    },
+    {
+      "file": "ui/panel.js",
+      "class": "ActivitiesButton",
+      "member": "_clickGesture",
+      "kind": "use",
+      "by": "panel/pager.js",
+      "hash": "e3b0c44298fc1c14"
+    }
+  ]
+}

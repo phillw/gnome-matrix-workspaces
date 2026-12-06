@@ -1,7 +1,7 @@
 start A:5 B:1 stations=1 name=1
 pager: class=wsmatrix-pager cells=16 grid=38x18 cell=8x3 button=68x29 occupied=1,5 indicator=10,5 name.visible=false
-pager indicator 5->10: 10,5 12,6 14,7 17,8 18,9 19,10 20,10 20,10 20,10 20,10 20,10 20,10
-before pager click: overview=true
+pager indicator 5->10: 10,5 -> 20,10 straight=true
+before pager click: overview=false
 click pager cell 2 -> active=2 overview=false
 drag thumb 5 (background) -> 10: A:10 B:1 active=2 thumbs=16
 drag active thumb 2 -> 7: A:10 B:1 active=7

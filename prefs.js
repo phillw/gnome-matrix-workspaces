@@ -118,8 +118,10 @@ export default class Prefs extends ExtensionPreferences {
             title: _(title),
         });
         row.set_model(new Gtk.StringList({strings}));
-        row.connect('notify::selected', (row) => {
-            settings.set_enum(settingsKey, row.selected);
+        row.selected = settings.get_enum(settingsKey);
+        row.connect('notify::selected', () => {
+            if (settings.get_enum(settingsKey) !== row.selected)
+                settings.set_enum(settingsKey, row.selected);
         });
 
         return row;

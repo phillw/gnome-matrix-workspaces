@@ -25,7 +25,11 @@ export default async function (t) {
     let r = [pos()]; act(10);
     for (let k = 0; k < 10; k++) { await sleep(25); r.push(pos()); }
     await sleep(400); r.push(pos());
-    log('pager indicator 5->10: ' + r.join(' '));
+    const points = r.map(p => p.split(',').map(Number));
+    // On a straight line, never back.
+    const straight = points.every(([x, y], i) => i === 0 ||
+        (x >= points[i - 1][0] && y >= points[i - 1][1] && Math.abs((x - 10) / 2 - (y - 5)) <= 1.5));
+    log(`pager indicator 5->10: ${r[0]} -> ${r.at(-1)} straight=${straight}`);
     const c2 = cells()[2];
     log('before pager click: overview=' + Main.overview.visible); if (Main.overview.visible) { Main.overview.hide(); await sleep(800); }
     await t.click(...center(c2)); await sleep(800);

@@ -130,7 +130,9 @@ export default class SwitchAnimation {
                 // them up by the height of the panel, or there is a gap
                 // between the windows during the switch. Fullscreen windows
                 // hide the panel.
-                if (index > 0 && vertical && !fullscreen && primary)
+                // Not the first one: the progress has to stay between the
+                // workspaces.
+                if (position > 0 && index > 0 && vertical && !fullscreen && primary)
                     y -= Main.panel.height;
 
                 workspaceGroup.set_position(x, y);
