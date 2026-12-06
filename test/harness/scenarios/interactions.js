@@ -74,11 +74,13 @@ export default async function (t) {
     log(`to second: current=${workstations.current} active=${active()} (expect 4)`);
     await shot('03-second');
     const entry = i => bar.get_children()[i];
-    await drag(center(entry(1)), center(entry(0)));
+    // The name of a workstation in the bar: entry > box > button.
+    const nameOf = i => entry(i).get_first_child().get_first_child();
+    await drag(center(nameOf(1)), center(nameOf(0)));
     await shot('04-station-drag');
     await drop();
-    log(`drag station entry 1 -> 0: names=${names()} current=${workstations.current} (${workstations.getName(workstations.current)}) active=${active()} labels=${bar.get_children().map(e => e.get_first_child()?.label ?? e.label).join(',')}`);
-    await t.click(...center(entry(1))); await sleep(1000);
+    log(`drag station entry 1 -> 0: names=${names()} current=${workstations.current} (${workstations.getName(workstations.current)}) active=${active()} labels=${bar.get_children().map(e => e.label ?? nameOf(bar.get_children().indexOf(e)).label).join(',')}`);
+    await t.click(...center(nameOf(1))); await sleep(1000);
     log(`click entry 1: current=${workstations.current} (${workstations.getName(workstations.current)}) active=${active()} pager name=${box.get_last_child().text} cells=${cells().length}`);
     // --- reordering switched off
     const settings = t.settings();
@@ -86,7 +88,7 @@ export default async function (t) {
     settings.set_boolean('enable-reorder', false); await sleep(300);
     log('before (off): ' + wins() + ' names=' + names());
     await drag(corner(th(3)), center(th(10))); await drop();
-    await drag(center(entry(1)), center(entry(0))); await drop();
+    await drag(center(nameOf(1)), center(nameOf(0))); await drop();
     log('after  (off): ' + wins() + ' names=' + names() + ' current=' + workstations.current + ' active=' + active());
     clone = th(3)._windows.find(c => c.metaWindow === find('A'));
     key(Clutter.KEY_Control_L, true); await sleep(60);

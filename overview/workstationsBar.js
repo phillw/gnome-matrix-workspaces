@@ -4,19 +4,25 @@ import St from 'gi://St';
 import {gridState} from './gridState.js';
 import {syncGridButtons} from './gridButtons.js';
 import {workstations} from '../lib/workstations.js';
+import {compactDragAreas} from './windowPlacement.js';
+import {WorkstationMap} from './workstationMap.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 
 const BAR_MARGIN = 12;
+// Width of a window while it is dragged over the bar.
+const DRAG_WIDTH = 72;
 
 /**
  * Bar at the left edge of the overview that lists the workstations (see
- * workstations.js). A click switches to a workstation, "+" adds one, a window
- * that is dropped on a workstation is moved there. A workstation that is
- * dragged onto another one takes its place in the list. A workstation without
- * windows can be removed with the button that is shown while the pointer is
- * on it.
+ * workstations.js), each with its name and a map of its desktops (see
+ * workstationMap.js). A click on the name switches to a workstation, "+" adds
+ * one. A window or a desktop that is dropped on a cell of a map moves there;
+ * a window that is dropped on the name moves to the desktop that was last
+ * used there. A workstation that is dragged by its name onto another one
+ * takes its place in the list. A workstation without windows can be removed
+ * with the button that is shown while the pointer is on it.
  *
  * Also updates the overview when the workstation or its grid changes.
  */
@@ -24,6 +30,19 @@ export default class WorkstationsBar {
     constructor() {
         this._bar = null;
         this._laterId = 0;
+        this._maps = [];
+        this._dropCell = null;
+        // Marks the cell that something would be dropped on.
+        this._dragMonitor = {
+            dragMotion: ({targetActor}) => {
+                this._setDropCell(this._findCell(targetActor));
+                return DND.DragMotionResult.CONTINUE;
+            },
+            dragDrop: () => {
+                this._setDropCell(null);
+                return DND.DragDropResult.CONTINUE;
+            },
+        };
     }
 
     enable() {
@@ -39,6 +58,8 @@ export default class WorkstationsBar {
             reactive: true,
         });
         Main.layoutManager.overviewGroup.add_child(this._bar);
+        compactDragAreas.set(this._bar, DRAG_WIDTH *
+            St.ThemeContext.get_for_stage(global.stage).scale_factor);
         this._bar.connect('notify::height', () => this._updatePosition());
         this._bar.connect('notify::width', () => this._updatePosition());
 
@@ -50,7 +71,11 @@ export default class WorkstationsBar {
         Main.overview.connectObject(
             'showing', () => this._sync(),
             'window-drag-end', () => this._sync(),
+            'window-drag-cancelled', () => this._setDropCell(null),
+            'item-drag-cancelled', () => this._setDropCell(null),
+            'hidden', () => this._setDropCell(null),
             this);
+        DND.addDragMonitor(this._dragMonitor);
 
         this._rebuild();
         this._updateOpacity();
@@ -65,10 +90,14 @@ export default class WorkstationsBar {
             this._laterId = 0;
         }
 
+        DND.removeDragMonitor(this._dragMonitor);
+        this._dropCell = null;
+        this._maps = [];
         workstations.disconnectObject(this);
         this._controls._stateAdjustment.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         Main.overview.disconnectObject(this);
+        compactDragAreas.delete(this._bar);
         this._bar.destroy();
         this._bar = null;
         this._controls = null;
@@ -102,23 +131,57 @@ export default class WorkstationsBar {
         }
     }
 
+    _findCell(actor) {
+        if (!actor || !this._bar?.contains(actor))
+            return null;
+
+        for (const map of this._maps) {
+            const cell = map.findCell(actor);
+            if (cell)
+                return cell;
+        }
+
+        return null;
+    }
+
+    _setDropCell(cell) {
+        if (this._dropCell === cell)
+            return;
+
+        this._dropCell?.remove_style_class_name('drop');
+        this._dropCell = cell;
+        cell?.add_style_class_name('drop');
+    }
+
     _createEntry(index) {
         const entry = new St.Widget({
+            style_class: 'wsmatrix-workstation-entry',
             layout_manager: new Clutter.BinLayout(),
             reactive: true,
             track_hover: true,
         });
+        if (index === workstations.current)
+            entry.add_style_class_name('current');
+
+        const box = new St.BoxLayout({
+            style_class: 'wsmatrix-workstation-box',
+            orientation: Clutter.Orientation.VERTICAL,
+        });
+        entry.add_child(box);
 
         const button = new St.Button({
             label: workstations.getName(index),
-            style_class: 'wsmatrix-workstation',
+            style_class: 'wsmatrix-workstation-name',
             accessible_name: `Workstation ${workstations.getName(index)}`,
             can_focus: false,
+            x_expand: true,
         });
-        if (index === workstations.current)
-            button.add_style_class_name('current');
         button.connect('clicked', () => workstations.switchTo(index));
-        entry.add_child(button);
+        box.add_child(button);
+
+        const map = new WorkstationMap(index);
+        this._maps.push(map);
+        box.add_child(map.actor);
 
         // The workstation can be dragged to another place in the list.
         DND.makeDraggable(button, {dragActorOpacity: 220}).startGesture.connect(
@@ -149,7 +212,8 @@ export default class WorkstationsBar {
             remove.visible = entry.hover && workstations.canRemove(index);
         });
 
-        // A window that is dropped here is moved to this workstation.
+        // A window that is dropped next to the cells is moved to the desktop
+        // of this workstation that was last used.
         entry._delegate = {
             handleDragOver: source => {
                 if (source.wsmatrixWorkstation !== undefined) {
@@ -170,8 +234,7 @@ export default class WorkstationsBar {
                 if (!source.metaWindow || index === workstations.current)
                     return false;
 
-                workstations.moveWindow(source.metaWindow, index);
-                return true;
+                return workstations.moveWindow(source.metaWindow, index);
             },
         };
 
@@ -179,13 +242,15 @@ export default class WorkstationsBar {
     }
 
     _rebuild() {
+        this._dropCell = null;
+        this._maps = [];
         this._bar.destroy_all_children();
         for (let index = 0; index < workstations.count; index++)
             this._bar.add_child(this._createEntry(index));
 
         const add = new St.Button({
             label: '+',
-            style_class: 'wsmatrix-workstation',
+            style_class: 'wsmatrix-workstation-add',
             accessible_name: 'Add a workstation',
             can_focus: false,
         });

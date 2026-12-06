@@ -1,8 +1,10 @@
+import Clutter from 'gi://Clutter';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 import {WorkspaceThumbnail} from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
 import {Injector} from '../lib/injector.js';
+import {gridState} from './gridState.js';
 
 // Dropping a window in the overview does not only choose its workspace but
 // also its place on it: a thumbnail of the mini matrix is a map of the desktop
@@ -50,8 +52,32 @@ export function getWorkspaceTarget(workspace) {
     };
 }
 
+// Whether a press on a desktop (a thumbnail or a large workspace) starts to
+// drag the desktop as a whole. Its windows are dragged on their own, so the
+// press has to be next to them, or Ctrl has to be held.
+export function isDesktopDrag(desktop, event) {
+    if ((event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0)
+        return true;
+
+    const [x, y] = event.get_coords();
+    let actor = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+    for (; actor && actor !== desktop; actor = actor.get_parent()) {
+        if (actor.metaWindow)
+            return false;
+    }
+
+    return true;
+}
+
+// Actors over which a dragged window is shown this wide (in pixels), so it
+// does not hide small drop targets: actor -> width.
+export const compactDragAreas = new Map();
+const COMPACT_DRAG_OPACITY = 150;
+
 const _findTarget = function (actor) {
     for (; actor; actor = actor.get_parent()) {
+        if (compactDragAreas.has(actor))
+            return {width: compactDragAreas.get(actor)};
         if (actor instanceof WorkspaceThumbnail)
             return getThumbnailTarget(actor);
         if (actor instanceof Workspace)
@@ -136,13 +162,24 @@ const _onDragMotion = function (dragEvent) {
         return DND.DragMotionResult.CONTINUE;
 
     const target = _findTarget(targetActor);
-    if (!target || !(target.scale > 0) ||
-        dragActor.width <= 0 || dragActor.height <= 0)
-        return DND.DragMotionResult.CONTINUE;
+    // See through it there, to the target below.
+    const compact = target?.width > 0;
+    if (compact !== !!dragActor._wsmatrixCompact) {
+        if (compact)
+            dragActor._wsmatrixOpacity = dragActor.opacity;
+        dragActor.opacity = compact
+            ? Math.min(dragActor.opacity, COMPACT_DRAG_OPACITY)
+            : dragActor._wsmatrixOpacity ?? 255;
+        dragActor._wsmatrixCompact = compact;
+    }
 
     const shown = _getShownRect(source);
-    const width = shown.width * target.scale;
-    const height = shown.height * target.scale;
+    const scale = target?.width ? target.width / shown.width : target?.scale;
+    if (!(scale > 0) || dragActor.width <= 0 || dragActor.height <= 0)
+        return DND.DragMotionResult.CONTINUE;
+
+    const width = shown.width * scale;
+    const height = shown.height * scale;
     const scaleX = width / dragActor.width;
     const scaleY = height / dragActor.height;
     if (Math.abs(scaleX - dragActor.scale_x) < 0.001 &&
@@ -183,6 +220,12 @@ export default class WindowPlacement {
         this._injector.wrap(workspace, '_addWindowClone', function (original, metaWindow) {
             const clone = original.call(this, metaWindow);
             keepDragSize(clone);
+
+            // With Ctrl the whole desktop is dragged in the Shift grid
+            // instead of the window (see workspacesView.js).
+            clone._draggable?.startGesture.connect('should-handle-sequence',
+                (_gesture, event) => !gridState.active ||
+                    (event.get_state() & Clutter.ModifierType.CONTROL_MASK) === 0);
 
             // The spread out windows are arranged by their position on the
             // desktop. GNOME Shell only arranges them again when their size

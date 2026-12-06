@@ -10,7 +10,9 @@ import {workstations} from '../lib/workstations.js';
 import WorkspaceThumbnail from '../lib/thumbnail.js';
 import {GridButtons} from './gridButtons.js';
 import {getGridPosition} from './gridState.js';
-import {getGrabOffset, getThumbnailTarget, placeWindow} from './windowPlacement.js';
+import {
+    getGrabOffset, getThumbnailTarget, isDesktopDrag, placeWindow
+} from './windowPlacement.js';
 
 const {ThumbnailState} = ShellThumbnail;
 
@@ -31,20 +33,6 @@ const _getThumbnailAtStagePoint = function (box, stageX, stageY) {
     return ok ? _getThumbnailAt(box, x, y) : undefined;
 }
 
-// A thumbnail can be dragged onto another one, which exchanges the places of
-// the two workspaces in the grid. The windows in a thumbnail are dragged on
-// their own, so the drag has to start next to them, or with Ctrl held.
-const _isOnWindow = function (thumbnail, x, y) {
-    let actor = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
-    while (actor && actor !== thumbnail) {
-        if (actor.metaWindow)
-            return true;
-        actor = actor.get_parent();
-    }
-
-    return false;
-}
-
 const _canSwap = (source, target) =>
     target && target !== source && target.state <= ThumbnailState.NORMAL;
 
@@ -60,14 +48,12 @@ const _makeDraggable = function (box, thumbnail) {
     });
     thumbnail.getDragActorSource = () => thumbnail;
 
-    draggable.startGesture.connect('should-handle-sequence', (_gesture, event) => {
-        if (!workstations.canReorder || thumbnail.state > ThumbnailState.NORMAL)
-            return false;
-
-        const [x, y] = event.get_coords();
-        return (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0 ||
-            !_isOnWindow(thumbnail, x, y);
-    });
+    // A thumbnail can be dragged as its desktop: onto another thumbnail,
+    // which exchanges the places of the two in the grid, or onto the map of
+    // a workstation (see workstationMap.js).
+    draggable.startGesture.connect('should-handle-sequence', (_gesture, event) =>
+        workstations.canReorder && thumbnail.state <= ThumbnailState.NORMAL &&
+        isDesktopDrag(thumbnail, event));
 
     // Frame around the thumbnail that the workspace would change places with.
     const monitor = {

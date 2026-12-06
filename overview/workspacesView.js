@@ -4,13 +4,15 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ShellWorkspace from 'resource:///org/gnome/shell/ui/workspace.js';
 import * as ShellWorkspacesView from 'resource:///org/gnome/shell/ui/workspacesView.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 import {Injector} from '../lib/injector.js';
-import {workstations} from '../lib/workstations.js';
+import {isWorkspaceEmpty, workstations} from '../lib/workstations.js';
 import {GridButtons} from './gridButtons.js';
 import {
     beginTransition, getCell, getColumns, getGridPosition, getRows, gridState
 } from './gridState.js';
+import {isDesktopDrag} from './windowPlacement.js';
 
 const {FitMode} = ShellWorkspacesView;
 
@@ -33,6 +35,9 @@ const HIGHLIGHT_GAP = 6;
 const HIGHLIGHT_STYLE = `border: ${HIGHLIGHT_WIDTH}px solid -st-accent-color; border-radius: 20px;`;
 
 const GRID_BUTTON_GAP = 12;
+
+// Largest size of a desktop of the Shift grid while it is dragged.
+const DRAG_MAX_SIZE = 260;
 
 // Part of each cell of the Shift grid that is kept free around its windows, so
 // the workspace behind them stays visible as the drop target.
@@ -162,6 +167,8 @@ const _getShiftGridGeometry = function (view, box, spacing, buttonsSize) {
  * - While Shift is held (see shiftGrid.js) all of them are shown as a grid
  *   that fills the monitor, with a frame around the current one and buttons
  *   that add or remove a column or a row.
+ * - In that grid a desktop can be dragged as a whole (next to its windows, or
+ *   with Ctrl) onto the map of a workstation (see workstationMap.js).
  * - The workspaces of the other workstations are never shown.
  */
 export default class WorkspacesView {
@@ -169,6 +176,8 @@ export default class WorkspacesView {
         this._injector = new Injector();
         // What is added to a view of GNOME Shell: {highlight, buttons}.
         this._extras = new Map();
+        // The drag gestures that are added to the workspaces.
+        this._draggables = new Map();
     }
 
     enable() {
@@ -255,6 +264,13 @@ export default class WorkspacesView {
         }
         this._extras.clear();
 
+        for (const [actor, draggable] of this._draggables) {
+            actor.disconnectObject(this);
+            actor.remove_action(draggable.startGesture);
+            delete actor._delegate;
+        }
+        this._draggables.clear();
+
         // Views that are shown right now look like the ones of GNOME Shell
         // again.
         const display = Main.overview._overview._controls._workspacesDisplay;
@@ -294,9 +310,39 @@ export default class WorkspacesView {
         return extras;
     }
 
+    _makeDraggable(workspace) {
+        // The actor of the workspace that gets the pointer events.
+        const actor = workspace._container;
+        if (!actor || this._draggables.has(actor))
+            return;
+
+        const draggable = DND.makeDraggable(actor, {
+            dragActorOpacity: 200,
+            dragActorMaxSize: DRAG_MAX_SIZE,
+        });
+        this._draggables.set(actor, draggable);
+        actor.connectObject('destroy', () => this._draggables.delete(actor), this);
+
+        actor._delegate = {
+            metaWorkspace: workspace.metaWorkspace,
+            getDragActor: () => {
+                const [width, height] = workspace.get_transformed_size();
+                return new Clutter.Clone({source: workspace, width, height});
+            },
+            getDragActorSource: () => workspace,
+        };
+
+        draggable.startGesture.connect('should-handle-sequence', (_gesture, event) =>
+            gridState.active && gridState.fitModeAdjustment?.value === FitMode.ALL &&
+            !isWorkspaceEmpty(workspace.metaWorkspace) &&
+            isDesktopDrag(workspace, event));
+    }
+
     // GNOME Shell shows the workspaces next to the active one by index. On
     // the grid these are the neighbors in all directions.
     _updateVisibility(view) {
+        view._workspaces.forEach(workspace => this._makeDraggable(workspace));
+
         // Never the workspaces of the other workstations.
         view._workspaces.forEach((workspace, index) => {
             if (workstations.isParked(index))

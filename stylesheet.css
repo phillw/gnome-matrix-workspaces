@@ -28,21 +28,68 @@
     background-color: rgba(30, 30, 30, 0.75);
 }
 
-.wsmatrix-workstation {
-    width: 44px;
-    height: 44px;
+.wsmatrix-workstation-entry {
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.wsmatrix-workstation-entry.current {
+    background-color: st-transparentize(-st-accent-color, 0.55);
+}
+
+.wsmatrix-workstation-box {
+    spacing: 6px;
+    padding: 6px 8px 9px 8px;
+}
+
+.wsmatrix-workstation-name {
+    min-width: 28px;
+    height: 22px;
+    border-radius: 8px;
+    font-weight: bold;
+    color: white;
+}
+
+.wsmatrix-workstation-name:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.wsmatrix-workstation-add {
+    height: 30px;
     border-radius: 12px;
     font-weight: bold;
     color: white;
-    background-color: rgba(255, 255, 255, 0.10);
+    background-color: rgba(255, 255, 255, 0.07);
 }
 
-.wsmatrix-workstation:hover,
-.wsmatrix-workstation.drop {
+.wsmatrix-workstation-add:hover {
     background-color: rgba(255, 255, 255, 0.25);
 }
 
-.wsmatrix-workstation.current {
+.wsmatrix-map-cell {
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.wsmatrix-map-cell.occupied {
+    background-color: rgba(255, 255, 255, 0.50);
+}
+
+/* The desktop that is shown when its workstation is. */
+.wsmatrix-map-cell.active {
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.wsmatrix-map-cell.current {
+    background-color: white;
+}
+
+.wsmatrix-map-cell:hover {
+    background-color: rgba(255, 255, 255, 0.75);
+}
+
+.wsmatrix-map-cell.drop {
+    border: 2px solid white;
     background-color: -st-accent-color;
 }
 
