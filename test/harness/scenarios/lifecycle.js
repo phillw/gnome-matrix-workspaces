@@ -61,6 +61,25 @@ export default async function (t) {
     await t.shot('shift-grid');
     await t.press(Clutter.KEY_Right); await sleep(600);
     check('arrow key moves in the grid', active(), 6);
+    // Tab held too: Up and Down switch the workstation, the grid stays.
+    t.key(Clutter.KEY_Tab, true); await sleep(300);
+    check('Tab alone does nothing in the grid', [workstations.current, active()], [0, 6]);
+    await t.press(Clutter.KEY_Down); await sleep(900);
+    check('grid, Tab held, Down: next workstation',
+        [workstations.current, gridState.active], [1, true]);
+    await t.shot('shift-grid-second-workstation');
+    t.key(Clutter.KEY_Tab, true); await sleep(100);
+    await t.press(Clutter.KEY_Up); await sleep(900);
+    check('grid, Tab held, Up: previous workstation',
+        [workstations.current, active(), gridState.active], [0, 6, true]);
+    await t.press(Clutter.KEY_Right); await sleep(600);
+    check('grid, Tab held, Right: next workspace', [workstations.current, active()], [0, 7]);
+    await t.press(Clutter.KEY_Left); await sleep(600);
+    t.key(Clutter.KEY_Tab, false); await sleep(200);
+    await t.press(Clutter.KEY_Down); await sleep(600);
+    check('grid, Tab released: Down switches the workspace',
+        [workstations.current, active(), gridState.active], [0, 10, true]);
+    await t.press(Clutter.KEY_Up); await sleep(600);
     t.key(Clutter.KEY_Shift_L, false); await sleep(900);
     check('releasing Shift leaves the grid', gridState.active, false);
     check('search and dash are back', [controls.dash.opacity, controls._searchEntryBin.opacity], [255, 255]);

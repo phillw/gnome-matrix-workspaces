@@ -4,7 +4,9 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {Injector} from '../lib/injector.js';
+import {keyState} from '../lib/keyState.js';
 import {options} from '../lib/options.js';
+import {workstations} from '../lib/workstations.js';
 import {gridState} from './gridState.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
@@ -40,6 +42,12 @@ const OTHER_MODIFIERS =
 const SUPER_MASK =
     Clutter.ModifierType.MOD4_MASK | Clutter.ModifierType.SUPER_MASK;
 const DIRECTIONS = ['left', 'right', 'up', 'down'];
+// While Tab is held too, up and down switch the workstation (as they do with
+// the shortcut of the workstations, see workstationKeys.js).
+const WORKSTATION_OFFSETS = new Map([
+    [Meta.MotionDirection.UP, -1],
+    [Meta.MotionDirection.DOWN, 1],
+]);
 
 const lerp = (from, to, t) => from + (to - from) * t;
 
@@ -369,7 +377,13 @@ export default class ShiftGrid {
         if (!this._shown || event.type() !== Clutter.EventType.KEY_PRESS)
             return Clutter.EVENT_PROPAGATE;
 
-        const key = Clutter.keyval_name(event.get_key_symbol())?.toLowerCase();
+        const symbol = event.get_key_symbol();
+        // Tab is only held here (see below). Do not let it move the keyboard
+        // focus through the controls, which are hidden.
+        if (symbol === Clutter.KEY_Tab || symbol === Clutter.KEY_ISO_Left_Tab)
+            return Clutter.EVENT_STOP;
+
+        const key = Clutter.keyval_name(symbol)?.toLowerCase();
         const state = event.get_state();
         const control = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
         const alt = (state & Clutter.ModifierType.MOD1_MASK) !== 0;
@@ -378,6 +392,11 @@ export default class ShiftGrid {
             s.control === control && s.alt === alt && s.super === superHeld);
         if (!shortcut)
             return Clutter.EVENT_PROPAGATE;
+
+        if (keyState.tabCode !== 0 && WORKSTATION_OFFSETS.has(shortcut.direction)) {
+            workstations.switchBy(WORKSTATION_OFFSETS.get(shortcut.direction));
+            return Clutter.EVENT_STOP;
+        }
 
         const active = global.workspace_manager.get_active_workspace();
         const workspace = active.get_neighbor(shortcut.direction);

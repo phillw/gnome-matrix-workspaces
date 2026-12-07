@@ -10,6 +10,8 @@ is shown.
   Ctrl+Alt+Tab and press Up or Down to switch, or use the bar at the left edge
   of the overview. In the overview Tab can be held first: while it is down,
   the shortcuts that switch the workspace up and down switch the workstation.
+  In the Shift grid, hold Tab as well and press Up or Down: the grid stays and
+  shows the other workstation.
 - **Move things around:** drag a window or a whole desktop onto a cell of a
   workstation's map; the maps show the windows of each desktop, which can be
   dragged there too, within their desktop or to another one. Hold Shift in the

@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {keyState} from '../lib/keyState.js';
 import {workstations} from '../lib/workstations.js';
 
 // Keys that end the hold when they are released: without them the shortcut is
@@ -40,7 +41,8 @@ const WORKSPACE_DIRECTIONS = new Map([
  * In the overview GNOME Shell gets all keys, so there Tab can also be down
  * before the modifiers: while it is, `tabHeld` is true and the shortcuts that
  * switch the workspace up and down switch the workstation (see
- * windowManager.js). Outside of the overview a lone Tab goes to the focused
+ * windowManager.js), and so do Up and Down in the Shift grid (see
+ * shiftGrid.js). Outside of the overview a lone Tab goes to the focused
  * application and cannot be seen.
  */
 export default class WorkstationKeys {
@@ -50,15 +52,13 @@ export default class WorkstationKeys {
         this._actor = null;
         this._grab = null;
         this._keyCode = 0;
-        // Key code of Tab while it is held in the overview, or 0.
-        this._tabCode = 0;
     }
 
     enable() {
         global.stage.connectObject('captured-event',
             (_stage, event) => this._onCapturedEvent(event), this);
         // The release goes to an application when the overview is left.
-        Main.overview.connectObject('hiding', () => (this._tabCode = 0), this);
+        Main.overview.connectObject('hiding', () => (keyState.tabCode = 0), this);
     }
 
     get active() {
@@ -67,7 +67,7 @@ export default class WorkstationKeys {
 
     // Whether Tab is held in the overview (pressed without the shortcut).
     get tabHeld() {
-        return this._tabCode !== 0;
+        return keyState.tabCode !== 0;
     }
 
     /**
@@ -94,7 +94,7 @@ export default class WorkstationKeys {
         }
 
         // From here on the grab sees the release of the key.
-        this._tabCode = 0;
+        keyState.tabCode = 0;
         this._grab = Main.pushModal(this._actor);
         // The key by its place on the keyboard: with Shift, Tab is another
         // symbol.
@@ -113,7 +113,7 @@ export default class WorkstationKeys {
     destroy() {
         global.stage.disconnectObject(this);
         Main.overview.disconnectObject(this);
-        this._tabCode = 0;
+        keyState.tabCode = 0;
         this.end();
         this._actor?.destroy();
         this._actor = null;
@@ -129,8 +129,8 @@ export default class WorkstationKeys {
             return Clutter.EVENT_PROPAGATE;
 
         if (type === Clutter.EventType.KEY_RELEASE) {
-            if (event.get_key_code() === this._tabCode)
-                this._tabCode = 0;
+            if (event.get_key_code() === keyState.tabCode)
+                keyState.tabCode = 0;
             return Clutter.EVENT_PROPAGATE;
         }
 
@@ -139,13 +139,13 @@ export default class WorkstationKeys {
             return Clutter.EVENT_PROPAGATE;
 
         if (this._grab || Main.actionMode !== Shell.ActionMode.OVERVIEW) {
-            this._tabCode = 0;
+            keyState.tabCode = 0;
             return Clutter.EVENT_PROPAGATE;
         }
 
-        const repeated = this._tabCode === event.get_key_code() ||
+        const repeated = keyState.tabCode === event.get_key_code() ||
             (event.get_flags() & Clutter.EventFlags.FLAG_REPEATED) !== 0;
-        this._tabCode = event.get_key_code();
+        keyState.tabCode = event.get_key_code();
         return repeated ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
     }
 
