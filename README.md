@@ -10,8 +10,9 @@ is shown.
   Ctrl+Alt+Tab and press Up or Down to switch, or use the bar at the left edge
   of the overview.
 - **Move things around:** drag a window or a whole desktop onto a cell of a
-  workstation's map; hold Shift in the overview for a large grid of all
-  workspaces.
+  workstation's map; the maps show the windows of each desktop, which can be
+  dragged there too, within their desktop or to another one. Hold Shift in the
+  overview for a large grid of all workspaces.
 - **Settings window** for the grid, the workstations, the overview and the
   shortcuts.
 

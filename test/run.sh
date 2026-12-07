@@ -38,11 +38,15 @@ run_one() {
         cat "$own" >> "$T/config/glib-2.0/settings/keyfile"
     fi
 
+    # The size of the monitor, if the scenario needs another one.
+    local monitor=${WSMTEST_MONITOR:-3840x1080}
+    [ -f "$HERE/harness/scenarios/$name.monitor" ] && monitor=$(cat "$HERE/harness/scenarios/$name.monitor")
+
     (cd "$T" && env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS \
         GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data" \
         XDG_RUNTIME_DIR="$RUN" WSMTEST_UUID="$UUID" WSMTEST_OUT="$T/out.txt" WSMTEST_SHOTS="$T/shots" \
         timeout 300 dbus-run-session -- gnome-shell --headless --no-x11 \
-        --wayland-display wsmt --virtual-monitor 3840x1080 \
+        --wayland-display wsmt --virtual-monitor "$monitor" \
         --force-animations > "$T/shell.log" 2>&1)
     local status=$?
     # The document portal of the test session leaves a mount behind.

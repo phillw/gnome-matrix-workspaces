@@ -11,7 +11,7 @@ import WorkspaceThumbnail from '../lib/thumbnail.js';
 import {GridButtons} from './gridButtons.js';
 import {getGridPosition} from './gridState.js';
 import {
-    getGrabOffset, getThumbnailTarget, isDesktopDrag, placeWindow
+    getDropPointer, getGrabOffset, getThumbnailTarget, isDesktopDrag, placeWindow, restoreDragActor
 } from './windowPlacement.js';
 
 const {ThumbnailState} = ShellThumbnail;
@@ -278,7 +278,7 @@ export default class ThumbnailsBox {
 
         // Before the window changes its workspace, which destroys the actor
         // that is dragged.
-        const [stageX, stageY] = global.get_pointer();
+        const [stageX, stageY] = getDropPointer(source, actor);
         const point = getThumbnailTarget(thumbnail)?.toDesktop(stageX, stageY);
         const grabOffset = getGrabOffset(source, actor, stageX, stageY);
         const draggable = source._draggable;
@@ -289,12 +289,10 @@ export default class ThumbnailsBox {
             return false;
 
         const moved = placeWindow(metaWindow, point, grabOffset);
-        // The window fades in where it was taken from. Make that its new
-        // place.
-        if (moved && sameThumbnail) {
-            draggable._dragOrigX += moved[0];
-            draggable._dragOrigY += moved[1];
-        }
+        // The window is back in its thumbnail at once, at its new place, and
+        // the drag is over.
+        if (sameThumbnail)
+            restoreDragActor(draggable, actor, ...moved ?? [0, 0]);
 
         return true;
     }

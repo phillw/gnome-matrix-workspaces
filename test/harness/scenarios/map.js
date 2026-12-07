@@ -38,6 +38,27 @@ export default async function (t) {
     check('cells show the windows',
         [classes(0, 0), classes(0, 1), classes(0, 4), classes(1, 0)],
         ['', 'occupied+active+current', 'occupied', 'active']);
+    // The windows of a desktop are drawn in its cell.
+    const frames = (s, c) => cell(s, c).child.get_children()
+        .map(f => [f.x, f.y, f.width, f.height].map(Math.round).join(','));
+    check('a frame for each window of a desktop',
+        [frames(0, 0).length, frames(0, 1).length, frames(0, 4).length], [0, 2, 1]);
+    const [fx, fy, fw, fh] = frames(0, 4)[0].split(',').map(Number);
+    const rect = t.find('C').get_frame_rect();
+    const monitor = Main.layoutManager.primaryMonitor;
+    check('at the place of the window', [fx, fy, fw, fh], [
+        Math.round(rect.x * cell(0, 4).width / monitor.width),
+        Math.round(rect.y * cell(0, 4).height / monitor.height),
+        Math.round((rect.x + rect.width) * cell(0, 4).width / monitor.width) -
+            Math.round(rect.x * cell(0, 4).width / monitor.width),
+        Math.round((rect.y + rect.height) * cell(0, 4).height / monitor.height) -
+            Math.round(rect.y * cell(0, 4).height / monitor.height),
+    ]);
+    t.settings().set_int('map-cell-size', 40); await sleep(600);
+    check('with the icon of the app in a large cell',
+        cell(0, 4).child.get_first_child().child?.constructor.name ?? null, 'St_Icon');
+    await t.shot('map-large');
+    t.settings().reset('map-cell-size'); await sleep(600);
     await t.shot('map');
 
     // A window from the mini matrix to another workstation.
@@ -68,8 +89,10 @@ export default async function (t) {
         [0, 1, 2].map(s => workstations.getGrid(s).workspaces.length), [6, 3, 4]);
 
     // A cell of a map, as its desktop, to a cell of a third workstation.
-    await drag(center(cell(1, 2)), center(cell(2, 3)));
-    await drop();
+    // (With Ctrl: there are windows below the pointer, which are dragged
+    // themselves otherwise, see mapwindows.js.)
+    await drag(center(cell(1, 2)), center(cell(2, 3)), true);
+    await drop(true);
     check('desktop from a map cell to another workstation', where(), 'A:2/3 B:0/1 C:2/3');
 
     // An empty cell is not dragged.

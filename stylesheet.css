@@ -72,7 +72,23 @@
 }
 
 .wsmatrix-map-cell.occupied {
-    background-color: rgba(255, 255, 255, 0.50);
+    background-color: rgba(255, 255, 255, 0.30);
+}
+
+/* A window of the desktop, at its place. */
+.wsmatrix-map-window {
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1px;
+    background-color: rgba(70, 70, 70, 0.9);
+}
+
+.wsmatrix-map-window:hover {
+    border-color: -st-accent-color;
+    background-color: rgba(110, 110, 110, 0.95);
+}
+
+.wsmatrix-map-cell.current .wsmatrix-map-window {
+    border-color: rgba(0, 0, 0, 0.55);
 }
 
 /* The desktop that is shown when its workstation is. */
