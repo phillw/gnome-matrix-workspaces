@@ -15,6 +15,9 @@ import WorkstationKeys from './workstationKeys.js';
 // Ctrl+Alt+Shift+Tab, which move the keyboard focus between the panels of
 // GNOME Shell otherwise.
 const WORKSTATION_KEYBINDINGS = ['switch-panels', 'switch-panels-backward'];
+// Shortcuts of the workspaces ("switch-to-workspace-up") that switch the
+// workstation while Tab is held in the overview.
+const WORKSTATION_TARGETS = new Map([['up', -1], ['down', 1]]);
 
 // Handler of the "shutdown" signal of GNOME Shell (kept while the extension
 // is switched off by the lock screen).
@@ -74,6 +77,7 @@ export default class WindowManagerOverride {
         });
 
         this._overrideKeybindingHandlers();
+        this._workstationKeys.enable();
 
         const self = this;
         this._injector.wrap(Object.getPrototypeOf(wm), 'handleWorkspaceScroll',
@@ -235,6 +239,13 @@ export default class WindowManagerOverride {
             return;
 
         const [action,,, target] = name.split('-');
+        // Tab is held in the overview: up and down are the workstations.
+        if (action === 'switch' && this._workstationKeys.tabHeld &&
+            WORKSTATION_TARGETS.has(target)) {
+            workstations.switchBy(WORKSTATION_TARGETS.get(target));
+            return;
+        }
+
         if (action === 'move') {
             // "Moving" a window to another workspace doesn't make sense when
             // it cannot be unstuck.

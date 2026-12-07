@@ -121,6 +121,48 @@ export default async function (t) {
     for (const m of [...CTRL_ALT].reverse()) { t.key(m, false); await sleep(30); }
     t.key(Clutter.KEY_Tab, false); await sleep(200);
     check('the overview has the keyboard back', Main.modalCount, modals);
+
+    // In the overview Tab may be down before the modifiers: Tab is held and
+    // the usual shortcut of the workspaces is pressed.
+    t.key(Clutter.KEY_Tab, true); await sleep(300);
+    check('in the overview: Tab alone does not switch', workstations.current, 1);
+    await t.press(Clutter.KEY_Down, CTRL_ALT); await sleep(900);
+    check('in the overview: Tab first, then Ctrl+Alt+Down', workstations.current, 0);
+    await t.press(Clutter.KEY_Up, CTRL_ALT); await sleep(900);
+    check('in the overview: Tab first, then Ctrl+Alt+Up', workstations.current, 1);
+    await t.press(Clutter.KEY_Down, CTRL_ALT); await sleep(900);
+    t.key(Clutter.KEY_Tab, false); await sleep(200);
+    check('the overview still has the keyboard', Main.modalCount, modals);
+    act(0); await sleep(600);
+    check('first workspace of the first workstation', [workstations.current, active()], [0, 0]);
+    await t.press(Clutter.KEY_Down, CTRL_ALT); await sleep(900);
+    check('Tab released: Ctrl+Alt+Down switches the workspace',
+        [workstations.current, active()], [0, 4]);
+
+    // A real keyboard repeats Tab while it is held: with the modifiers the
+    // repeat is the shortcut of the workstations, which takes over.
+    t.key(Clutter.KEY_Tab, true); await sleep(100);
+    t.key(Clutter.KEY_Control_L, true); await sleep(30);
+    t.key(Clutter.KEY_Tab, true); await sleep(30);
+    t.key(Clutter.KEY_Alt_L, true); await sleep(30);
+    t.key(Clutter.KEY_Tab, true); await sleep(100);
+    await tap(Clutter.KEY_Down);
+    check('Tab first and repeated: Ctrl+Alt+Down', workstations.current, 1);
+    t.key(Clutter.KEY_Alt_L, false); await sleep(30);
+    t.key(Clutter.KEY_Control_L, false); await sleep(30);
+    t.key(Clutter.KEY_Tab, true); await sleep(100);
+    await t.press(Clutter.KEY_Down, CTRL_ALT); await sleep(900);
+    check('Tab still held after the modifiers were released', workstations.current, 0);
+    t.key(Clutter.KEY_Tab, false); await sleep(200);
+    check('the overview has the keyboard', Main.modalCount, modals);
+    check('back on the workspace of the first workstation', active(), 4);
+
+    // Tab is not remembered when the overview closes while it is down.
+    t.key(Clutter.KEY_Tab, true); await sleep(200);
     Main.overview.hide(); await sleep(1000);
+    t.key(Clutter.KEY_Tab, false); await sleep(200);
+    await t.press(Clutter.KEY_Down, CTRL_ALT); await sleep(900);
+    check('Tab from a closed overview is forgotten',
+        [workstations.current, active()], [0, 8]);
     log(`stations=${t.names()} windows=${t.wins()}`);
 }

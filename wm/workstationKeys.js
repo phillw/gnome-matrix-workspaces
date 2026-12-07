@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {workstations} from '../lib/workstations.js';
 
@@ -35,6 +36,12 @@ const WORKSPACE_DIRECTIONS = new Map([
  * A key that is not a modifier cannot be part of a shortcut of GNOME, so the
  * keyboard is grabbed from the press of the shortcut until its key or its
  * modifiers are released.
+ *
+ * In the overview GNOME Shell gets all keys, so there Tab can also be down
+ * before the modifiers: while it is, `tabHeld` is true and the shortcuts that
+ * switch the workspace up and down switch the workstation (see
+ * windowManager.js). Outside of the overview a lone Tab goes to the focused
+ * application and cannot be seen.
  */
 export default class WorkstationKeys {
     // moveWorkspace: called with a Meta.MotionDirection for Left and Right.
@@ -43,10 +50,24 @@ export default class WorkstationKeys {
         this._actor = null;
         this._grab = null;
         this._keyCode = 0;
+        // Key code of Tab while it is held in the overview, or 0.
+        this._tabCode = 0;
+    }
+
+    enable() {
+        global.stage.connectObject('captured-event',
+            (_stage, event) => this._onCapturedEvent(event), this);
+        // The release goes to an application when the overview is left.
+        Main.overview.connectObject('hiding', () => (this._tabCode = 0), this);
     }
 
     get active() {
         return this._grab !== null;
+    }
+
+    // Whether Tab is held in the overview (pressed without the shortcut).
+    get tabHeld() {
+        return this._tabCode !== 0;
     }
 
     /**
@@ -72,6 +93,8 @@ export default class WorkstationKeys {
             });
         }
 
+        // From here on the grab sees the release of the key.
+        this._tabCode = 0;
         this._grab = Main.pushModal(this._actor);
         // The key by its place on the keyboard: with Shift, Tab is another
         // symbol.
@@ -88,9 +111,42 @@ export default class WorkstationKeys {
     }
 
     destroy() {
+        global.stage.disconnectObject(this);
+        Main.overview.disconnectObject(this);
+        this._tabCode = 0;
         this.end();
         this._actor?.destroy();
         this._actor = null;
+    }
+
+    // Tab in the overview: its first press is left to GNOME Shell (it moves
+    // the keyboard focus), its repeats are not, or the focus would run
+    // through the overview while the key is held.
+    _onCapturedEvent(event) {
+        const type = event.type();
+        if (type !== Clutter.EventType.KEY_PRESS &&
+            type !== Clutter.EventType.KEY_RELEASE)
+            return Clutter.EVENT_PROPAGATE;
+
+        if (type === Clutter.EventType.KEY_RELEASE) {
+            if (event.get_key_code() === this._tabCode)
+                this._tabCode = 0;
+            return Clutter.EVENT_PROPAGATE;
+        }
+
+        const symbol = event.get_key_symbol();
+        if (symbol !== Clutter.KEY_Tab && symbol !== Clutter.KEY_ISO_Left_Tab)
+            return Clutter.EVENT_PROPAGATE;
+
+        if (this._grab || Main.actionMode !== Shell.ActionMode.OVERVIEW) {
+            this._tabCode = 0;
+            return Clutter.EVENT_PROPAGATE;
+        }
+
+        const repeated = this._tabCode === event.get_key_code() ||
+            (event.get_flags() & Clutter.EventFlags.FLAG_REPEATED) !== 0;
+        this._tabCode = event.get_key_code();
+        return repeated ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
     }
 
     _onKeyPress(event) {
