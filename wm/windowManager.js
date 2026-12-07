@@ -8,14 +8,17 @@ import * as WindowManager from 'resource:///org/gnome/shell/ui/windowManager.js'
 import {Injector} from '../lib/injector.js';
 import {workstations} from '../lib/workstations.js';
 import SwitchAnimation from './switchAnimation.js';
+import WorkstationKeys from './workstationKeys.js';
 
-// Shortcuts that switch to the next and previous workstation. By default
-// these are Ctrl+Alt+Tab and Ctrl+Alt+Shift+Tab, which move the keyboard
-// focus between the panels of GNOME Shell otherwise.
-const WORKSTATION_KEYBINDINGS = {
-    'switch-panels': 1,
-    'switch-panels-backward': -1,
-};
+// Shortcuts whose key is held to switch the workstation with Up and Down (see
+// workstationKeys.js). By default these are Ctrl+Alt+Tab and
+// Ctrl+Alt+Shift+Tab, which move the keyboard focus between the panels of
+// GNOME Shell otherwise.
+const WORKSTATION_KEYBINDINGS = ['switch-panels', 'switch-panels-backward'];
+
+// Handler of the "shutdown" signal of GNOME Shell (kept while the extension
+// is switched off by the lock screen).
+let _shutdownId = 0;
 
 const SWITCH_MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW;
 
@@ -47,6 +50,8 @@ export default class WindowManagerOverride {
         this._mutterSettings = new Gio.Settings({schema_id: 'org.gnome.mutter'});
         this._injector = new Injector();
         this._switchAnimation = new SwitchAnimation();
+        this._workstationKeys = new WorkstationKeys(
+            direction => this.moveInDirection(direction));
         // Modes of the shortcuts of GNOME Shell that are handled here.
         this._savedKeybindingModes = new Map();
         this._scrollTimeoutId = 0;
@@ -57,9 +62,16 @@ export default class WindowManagerOverride {
         const wm = Main.wm;
 
         // The grid has a fixed number of workspaces.
-        this._originalDynamicWorkspaces =
-            this._mutterSettings.get_boolean('dynamic-workspaces');
         this._mutterSettings.set_boolean('dynamic-workspaces', false);
+        // GNOME Shell shows the overview after a login before it enables its
+        // extensions. With a fixed number of workspaces that would be all of
+        // them in one row for a moment, so it gets the setting of GNOME back
+        // when it quits and starts with a single workspace.
+        _shutdownId ||= global.connect('shutdown', () => {
+            const settings = new Gio.Settings({schema_id: 'org.gnome.mutter'});
+            settings.set_boolean('dynamic-workspaces', true);
+            Gio.Settings.sync();
+        });
 
         this._overrideKeybindingHandlers();
 
@@ -103,8 +115,15 @@ export default class WindowManagerOverride {
         }
 
         this._restoreKeybindingHandlers();
-        this._mutterSettings.set_boolean(
-            'dynamic-workspaces', this._originalDynamicWorkspaces);
+        this._workstationKeys.destroy();
+        // The number of workspaces stays fixed, or GNOME Shell would remove
+        // the empty ones while the screen is locked (which is when it
+        // switches its extensions off). It is not locked: the extension is
+        // switched off for good, so there is nothing to do when it quits.
+        if (!Main.sessionMode.isLocked && _shutdownId) {
+            global.disconnect(_shutdownId);
+            _shutdownId = 0;
+        }
         this._notifyWorkspaces();
     }
 
@@ -143,15 +162,17 @@ export default class WindowManagerOverride {
             }
         }
 
-        for (const [name, offset] of Object.entries(WORKSTATION_KEYBINDINGS))
-            override(name, () => workstations.switchBy(offset));
+        for (const name of WORKSTATION_KEYBINDINGS) {
+            override(name, (display, window, event) =>
+                this._workstationKeys.start(event));
+        }
     }
 
     _restoreKeybindingHandlers() {
         const wm = Main.wm;
 
         for (const [name, modes] of this._savedKeybindingModes) {
-            const handler = name in WORKSTATION_KEYBINDINGS
+            const handler = WORKSTATION_KEYBINDINGS.includes(name)
                 ? wm._startA11ySwitcher : wm._showWorkspaceSwitcher;
             if (typeof handler === 'function')
                 wm.setCustomKeybindingHandler(name, modes ?? SWITCH_MODES, handler.bind(wm));

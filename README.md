@@ -6,8 +6,9 @@ is shown.
 
 - **Grid everywhere:** in the overview, in the top bar, and for the shortcuts
   and the switch animation, in all four directions.
-- **Workstations:** each has its own rows and columns and a name. Switch with
-  Ctrl+Alt+Tab, or in the bar at the left edge of the overview.
+- **Workstations:** each has its own rows and columns and a name. Hold
+  Ctrl+Alt+Tab and press Up or Down to switch, or use the bar at the left edge
+  of the overview.
 - **Move things around:** drag a window or a whole desktop onto a cell of a
   workstation's map; hold Shift in the overview for a large grid of all
   workspaces.

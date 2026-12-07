@@ -97,8 +97,10 @@ export default class Prefs extends ExtensionPreferences {
 
         this._stationsGroup = new Adw.PreferencesGroup({
             title: 'Workstations',
-            description: 'Each workstation is a grid of workspaces of its own. ' +
-                'Add, remove, reorder and resize them in the overview; rename them here.',
+            description: 'Each workstation is a grid of workspaces of its own: its name, ' +
+                'columns × rows. This list is what you get after a login, and it follows ' +
+                'what you change in the overview. A workstation, row or column that still ' +
+                'has windows is not removed.',
         });
         page.add(this._stationsGroup);
         this._stationRows = [];
@@ -137,8 +139,8 @@ export default class Prefs extends ExtensionPreferences {
         group = new Adw.PreferencesGroup({title: 'Switching'});
         page.add(group);
         group.add(this._switchRow('workstation-wraparound', 'Continue after the last one',
-            'The shortcut for the next workstation goes from the last one to the first one, ' +
-            'and the other way round'));
+            'Down on the last workstation goes to the first one, and Up on the first ' +
+            'one to the last'));
 
         return page;
     }
@@ -204,11 +206,11 @@ export default class Prefs extends ExtensionPreferences {
             title: 'Workstations',
             description: 'Click a shortcut to change it. These are shortcuts of GNOME ' +
                 'itself, so a change also shows in Settings › Keyboard. Without this ' +
-                'extension the two below move the keyboard focus to the top bar.',
+                'extension the one below moves the keyboard focus to the top bar.',
         });
         page.add(group);
-        group.add(this._shortcutRow('switch-panels', 'Next workstation'));
-        group.add(this._shortcutRow('switch-panels-backward', 'Previous workstation'));
+        group.add(this._shortcutRow('switch-panels',
+            'Hold, then Up or Down: previous or next workstation'));
 
         group = new Adw.PreferencesGroup({title: 'Switch to the workspace'});
         page.add(group);
@@ -258,17 +260,52 @@ export default class Prefs extends ExtensionPreferences {
         this._stationRows.forEach(row => group.remove(row));
         if (this._usageRow)
             group.remove(this._usageRow);
+        if (this._addRow)
+            group.remove(this._addRow);
 
         this._stationRows = stations.map((station, index) => {
-            const row = new Adw.EntryRow({
-                show_apply_button: true,
-                max_length: MAX_NAME_LENGTH,
+            // Saved while it is typed: a name that waits for Enter is lost
+            // when the window is closed or another row is clicked.
+            const row = new Adw.EntryRow({max_length: MAX_NAME_LENGTH});
+            row.connect('changed', () => this._rename(index, row.text));
+
+            const spin = (property, tooltip) => {
+                const button = new Gtk.SpinButton({
+                    adjustment: new Gtk.Adjustment({
+                        lower: 1, upper: MAX_WORKSPACES, step_increment: 1, page_increment: 1,
+                    }),
+                    valign: Gtk.Align.CENTER,
+                    tooltip_text: tooltip,
+                });
+                button.connect('value-changed',
+                    () => this._changeStation(index, {[property]: button.get_value_as_int()}));
+                return button;
+            };
+            row._columns = spin('columns', 'Columns');
+            row._rows = spin('rows', 'Rows');
+            row._remove = new Gtk.Button({
+                icon_name: 'user-trash-symbolic',
+                valign: Gtk.Align.CENTER,
+                tooltip_text: 'Remove this workstation',
+                css_classes: ['flat'],
             });
-            row.connect('apply', () => this._rename(index, row.text));
+            row._remove.connect('clicked', () => this._removeStation(index));
+            row.add_suffix(row._columns);
+            row.add_suffix(new Gtk.Label({label: '×'}));
+            row.add_suffix(row._rows);
+            row.add_suffix(row._remove);
+
             this._updateStationRow(row, station, index);
             group.add(row);
             return row;
         });
+
+        this._addRow = new Adw.ButtonRow({
+            title: 'Add a workstation',
+            start_icon_name: 'list-add-symbolic',
+        });
+        this._addRow.connect('activated', () => this._addStation());
+        group.add(this._addRow);
 
         this._usageRow = new Adw.ActionRow();
         if (stations.length === 0) {
@@ -282,10 +319,17 @@ export default class Prefs extends ExtensionPreferences {
     _updateStationRow(row, station, index) {
         const name = typeof station.name === 'string' && station.name
             ? station.name : `${index + 1}`;
-        row.title = `Name of workstation ${index + 1} ` +
-            `(${station.columns} × ${station.rows})`;
-        if (row.text !== name)
+        row.title = `Workstation ${index + 1}`;
+        // Not while it is typed (the name is saved without the spaces
+        // around it, and not at all while the row is empty).
+        if (row.text.trim() !== name && !(row.text.trim() === '' && row.has_css_class('focused')))
             row.text = name;
+
+        // The extension answers with what was possible.
+        if (row._columns.get_value_as_int() !== station.columns)
+            row._columns.value = station.columns;
+        if (row._rows.get_value_as_int() !== station.rows)
+            row._rows.value = station.rows;
     }
 
     _updateUsage(stations) {
@@ -293,6 +337,8 @@ export default class Prefs extends ExtensionPreferences {
             return;
 
         const used = stations.reduce((sum, s) => sum + s.rows * s.columns, 0);
+        this._stationRows.forEach(row => (row._remove.sensitive = stations.length > 1));
+        this._addRow.sensitive = used < MAX_WORKSPACES;
         this._usageRow.title = 'Workspaces in use';
         this._usageRow.subtitle =
             `${used} of ${MAX_WORKSPACES}, which is the most GNOME can create`;
@@ -301,14 +347,51 @@ export default class Prefs extends ExtensionPreferences {
     _rename(index, text) {
         const stations = this._readStations();
         const name = text.trim();
-        if (!stations[index] || !name) {
-            this._syncStations();
+        // An empty row keeps the old name.
+        if (!stations[index] || !name || stations[index].name === name)
             return;
-        }
 
         stations[index].name = name;
+        this._writeStations(stations);
+    }
+
+    _writeStations(stations) {
         this._settings.set_string('workstations', JSON.stringify(
-            stations.map(({name: n, rows, columns}) => ({name: n, rows, columns}))));
+            stations.map(({name, rows, columns}) => ({name, rows, columns}))));
+    }
+
+    // changes: {rows} or {columns}
+    _changeStation(index, changes) {
+        const stations = this._readStations();
+        const station = stations[index];
+        if (!station || Object.entries(changes).every(([key, value]) => station[key] === value))
+            return;
+
+        Object.assign(station, changes);
+        this._writeStations(stations);
+    }
+
+    _removeStation(index) {
+        const stations = this._readStations();
+        if (stations.length < 2 || !stations[index])
+            return;
+
+        stations.splice(index, 1);
+        this._writeStations(stations);
+    }
+
+    _addStation() {
+        const stations = this._readStations();
+        let number = 1;
+        while (stations.some(s => s.name === `${number}`))
+            number++;
+
+        stations.push({
+            name: `${number}`,
+            rows: this._settings.get_int('workstation-default-rows'),
+            columns: this._settings.get_int('workstation-default-columns'),
+        });
+        this._writeStations(stations);
     }
 
     // --- rows

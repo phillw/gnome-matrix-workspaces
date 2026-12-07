@@ -1,0 +1,4 @@
+
+# As GNOME Shell is left by the extension when it quits.
+[org/gnome/mutter]
+dynamic-workspaces=true

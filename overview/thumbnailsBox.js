@@ -148,6 +148,22 @@ export default class ThumbnailsBox {
         injector.wrap(box, 'vfunc_allocate', function (_original, allocation) {
             self._allocate(this, allocation);
         });
+
+        // The overview can be open already: GNOME Shell shows it after a
+        // login before it enables its extensions. Its thumbnails are replaced
+        // by those of the grid, in their place right away and not sliding in
+        // one after the other as new workspaces do.
+        const live = Main.overview._overview._controls._thumbnailsBox;
+        if (live?._thumbnails?.length > 0 && live._destroyThumbnails && live._createThumbnails) {
+            live._destroyThumbnails();
+            live._createThumbnails();
+        }
+        if (live?.shouldShow) {
+            live.remove_transition('expand-fraction');
+            live.expandFraction = 1;
+        }
+        // A box that has its place is not asked for it again by itself.
+        live?.queue_relayout();
     }
 
     disable() {

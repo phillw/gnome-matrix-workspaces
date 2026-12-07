@@ -143,6 +143,20 @@ async function createToolkit() {
 
 export default class TestHarness {
     enable() {
+        // The frames from the very start (the scenario is loaded later):
+        // in how many rows the mini matrix of the overview is painted.
+        this._startupFrames = [];
+        const paintId = global.stage.connect('after-paint', () => {
+            const box = Main.overview._overview?._controls?._thumbnailsBox;
+            const thumbnails = box?._thumbnails ?? [];
+            if (Main.overview.visible && box?.mapped && thumbnails.length > 0) {
+                this._startupFrames.push(
+                    new Set(thumbnails.map(th => Math.round(th.y))).size);
+            }
+            if (this._startupFrames.length >= 200)
+                global.stage.disconnect(paintId);
+        });
+
         this._run().catch(e => log(`ERROR ${e}\n${e.stack}`)).finally(() => {
             log('DONE');
             global.context.terminate();
@@ -153,11 +167,17 @@ export default class TestHarness {
     }
 
     async _run() {
-        await sleep(1500);
-        const {default: scenario} = await import(`file://${GLib.get_user_data_dir()}/gnome-shell/extensions/wsmtest@local/scenario.js`);
+        const {default: scenario, fromStartup} = await import(`file://${GLib.get_user_data_dir()}/gnome-shell/extensions/wsmtest@local/scenario.js`);
+        // A scenario that exports fromStartup watches the shell start (the
+        // overview opens with an animation after the login).
+        if (!fromStartup)
+            await sleep(1500);
         const t = await createToolkit();
-        Main.overview.hide();
-        await sleep(500);
+        t.startupFrames = this._startupFrames;
+        if (!fromStartup) {
+            Main.overview.hide();
+            await sleep(500);
+        }
         await scenario(t);
     }
 }

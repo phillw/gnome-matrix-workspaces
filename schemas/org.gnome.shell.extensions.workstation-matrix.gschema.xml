@@ -7,12 +7,12 @@
     </enum>
     <schema id="org.gnome.shell.extensions.workstation-matrix" path="/org/gnome/shell/extensions/workstation-matrix/">
         <key type="i" name="num-columns">
-            <default>2</default>
+            <default>3</default>
             <range min="1" max="36"/>
             <summary>Number of columns of workspaces</summary>
         </key>
         <key type="i" name="num-rows">
-            <default>2</default>
+            <default>3</default>
             <range min="1" max="36"/>
             <summary>Number of rows of workspaces</summary>
         </key>

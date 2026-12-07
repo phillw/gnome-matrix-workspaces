@@ -45,7 +45,11 @@ export default async function (t) {
         check('a shortcut is changed in the window',
             keys.get_strv('switch-panels'), ['<Control><Alt>y']);
         await t.shot('prefs-shortcut-changed');
-        await t.press(Clutter.KEY_y, [Clutter.KEY_Control_L, Clutter.KEY_Alt_L]);
+        // Held, Down goes to the next workstation.
+        const held = [Clutter.KEY_Control_L, Clutter.KEY_Alt_L, Clutter.KEY_y];
+        for (const key of held) { t.key(key, true); await sleep(40); }
+        await t.press(Clutter.KEY_Down);
+        for (const key of held.reverse()) { await sleep(40); t.key(key, false); }
         await sleep(1200);
         check('and switches the workstation', workstations.current, 1);
         workstations.switchTo(0); await sleep(1200);
@@ -119,12 +123,37 @@ export default async function (t) {
     check('the bar shows the name', name.label, 'Work');
     check('the pager shows the name',
         Main.panel.statusArea.activities.get_first_child().get_last_child().text, 'Work');
-    // A list that does not fit the workstations is ignored.
-    settings.set_string('workstations', JSON.stringify([{name: 'X', rows: 1, columns: 1}]));
-    await sleep(600);
-    check('grids are not changed from the settings',
-        [workstations.count, workstations.rows, workstations.columns, t.names()],
-        [2, 2, 3, 'Work,2']);
+    // --- the list of the workstations, as the settings window writes it
+    const write = async list => {
+        settings.set_string('workstations', JSON.stringify(
+            list.map(([name, rows, columns]) => ({name, rows, columns}))));
+        await sleep(900);
+    };
+    const state = () => [workstations.count, workstations.current, t.wm.n_workspaces,
+        settings.get_string('workstations').replace(/"(name|rows|columns)":|[{}"]/g, '')];
+    await write([['Work', 2, 3], ['2', 2, 4]]);
+    check('the grid of another workstation is changed',
+        state(), [2, 0, 14, '[Work,2,3,2,2,4]']);
+    check('the current one keeps its grid', [workstations.rows, workstations.columns], [2, 3]);
+    await write([['Work', 3, 3], ['2', 2, 4]]);
+    check('the grid of the current workstation is changed',
+        [workstations.rows, workstations.columns, ...state()], [3, 3, 2, 0, 17, '[Work,3,3,2,2,4]']);
+    await write([['Work', 3, 3], ['2', 2, 4], ['3', 1, 2]]);
+    check('a workstation is added', state(), [3, 0, 19, '[Work,3,3,2,2,4,3,1,2]']);
+    await write([['Work', 3, 3], ['3', 1, 2]]);
+    check('a workstation is removed', state(), [2, 0, 11, '[Work,3,3,3,1,2]']);
+    await write([['Work', 6, 6], ['3', 1, 2]]);
+    check('not more workspaces than GNOME can create',
+        state(), [2, 0, 32, '[Work,5,6,3,1,2]']);
+    await write([['Work', 2, 3], ['3', 1, 3]]);
+    await t.spawn(1, 'kept'); t.act(0); await sleep(600);
+    await write([['Work', 1, 1], ['3', 1, 3]]);
+    check('a row or column with a window stays', state(), [2, 0, 5, '[Work,1,2,3,1,3]']);
+    await write([['3', 1, 3]]);
+    check('and so does a workstation with one', state(), [2, 0, 5, '[Work,1,2,3,1,3]']);
+    t.find('kept').delete(global.get_current_time()); await sleep(600);
+    await write([['Work', 2, 3], ['2', 1, 3]]);
+    check('back to two workstations', state(), [2, 0, 9, '[Work,2,3,2,1,3]']);
     await t.shot('renamed');
 
     // --- the smaller options

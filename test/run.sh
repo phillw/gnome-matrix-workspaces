@@ -27,9 +27,16 @@ run_one() {
     glib-compile-schemas "$T/data/gnome-shell/extensions/$UUID/schemas"
     cp "$HERE"/harness/*.js "$HERE"/harness/metadata.json "$T/data/gnome-shell/extensions/wsmtest@local/"
     cp "$HERE/harness/scenarios/$name.js" "$T/data/gnome-shell/extensions/wsmtest@local/scenario.js"
+    # The keyfile of the scenario is added to the general one. A key that it
+    # sets must not be there twice.
+    local own="$HERE/harness/scenarios/$name.keyfile"
     sed "s/@UUID@/$UUID/" "$HERE/harness/keyfile" > "$T/config/glib-2.0/settings/keyfile"
-    [ -f "$HERE/harness/scenarios/$name.keyfile" ] &&
-        cat "$HERE/harness/scenarios/$name.keyfile" >> "$T/config/glib-2.0/settings/keyfile"
+    if [ -f "$own" ]; then
+        for key in $(sed -n 's/^\([a-z-]*\)=.*/\1/p' "$own"); do
+            sed -i "/^$key=/d" "$T/config/glib-2.0/settings/keyfile"
+        done
+        cat "$own" >> "$T/config/glib-2.0/settings/keyfile"
+    fi
 
     (cd "$T" && env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS \
         GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data" \

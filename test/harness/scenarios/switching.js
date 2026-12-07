@@ -89,7 +89,38 @@ export default async function (t) {
     r = await observe(() => workstations.switchTo(0));
     check('switch of the workstation slides vertically', r.moved, [false, true]);
     check('back on the first workstation', [workstations.current, active()], [0, 4]);
-    await t.press(Clutter.KEY_Tab, CTRL_ALT); await sleep(900);
-    check('Ctrl+Alt+Tab goes to the next workstation', workstations.current, 1);
+
+    // Ctrl+Alt+Tab is held, the arrow keys switch.
+    const tap = async symbol => {
+        t.key(symbol, true); await sleep(40); t.key(symbol, false); await sleep(900);
+    };
+    for (const m of CTRL_ALT) { t.key(m, true); await sleep(30); }
+    t.key(Clutter.KEY_Tab, true); await sleep(900);
+    check('Tab alone does not switch the workstation', workstations.current, 0);
+    await tap(Clutter.KEY_Down);
+    check('Tab held, Down: next workstation', workstations.current, 1);
+    t.key(Clutter.KEY_Tab, true); await sleep(100);
+    check('a repeat of Tab does nothing', workstations.current, 1);
+    await tap(Clutter.KEY_Up);
+    check('Tab held, Up: previous workstation', [workstations.current, active()], [0, 4]);
+    await tap(Clutter.KEY_Right);
+    check('Tab held, Right: next workspace', [workstations.current, active()], [0, 5]);
+    await tap(Clutter.KEY_Left);
+    t.key(Clutter.KEY_Tab, false); await sleep(200);
+    check('the keyboard is released with Tab', Main.modalCount, 0);
+    await tap(Clutter.KEY_Down);
+    check('without Tab, Down switches the workspace', [workstations.current, active()], [0, 8]);
+    await tap(Clutter.KEY_Up);
+
+    // In the overview too; releasing the modifiers ends it as well.
+    Main.overview.show(); await sleep(1200);
+    const modals = Main.modalCount;
+    t.key(Clutter.KEY_Tab, true); await sleep(300);
+    await tap(Clutter.KEY_Down);
+    check('in the overview: Tab held, Down', workstations.current, 1);
+    for (const m of [...CTRL_ALT].reverse()) { t.key(m, false); await sleep(30); }
+    t.key(Clutter.KEY_Tab, false); await sleep(200);
+    check('the overview has the keyboard back', Main.modalCount, modals);
+    Main.overview.hide(); await sleep(1000);
     log(`stations=${t.names()} windows=${t.wins()}`);
 }
